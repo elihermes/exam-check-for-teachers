@@ -131,7 +131,9 @@ For each student (yourself for up to 3, otherwise one grader subagent per studen
    for a short talk with the student. These and `flags` go to the teacher's summary only, never to the student.
 5. Write what the student reads: `strengths` (what was done well) and `to_improve` (the concepts behind the
    main mistakes, each explained in one line), in Hebrew to the student (`references/grading.md` section 5).
-6. Write `נתונים/<id>.json` and run `python3 scripts/annotate.py "<exam folder>" <id> --check` until it passes.
+6. Write the teacher's plan `followup`: a short talk, a correction quiz that returns some points (a third of what
+   was lost in each retried part), practice and what to find out. It goes to the teacher's summary only.
+7. Write `נתונים/<id>.json` and run `python3 scripts/annotate.py "<exam folder>" <id> --check` until it passes.
 
 Then compare the class: the same part across students (consistent points), and unusual shared mistakes or wording
 (`similar_to`).
@@ -141,6 +143,7 @@ Then compare the class: the same part across students (consistent points), and u
 ```
 python3 scripts/annotate.py "<exam folder>" --all          # בדיקה/<name> - בדוק.pdf for every student (to send to them)
 python3 scripts/report.py "<exam folder>" summary          # בדיקה/סיכום ציונים.pdf (teacher only) + סיכום ציונים.csv
+python3 scripts/report.py "<exam folder>" followup [s03]   # בדיקה/המשך עבודה - <name>.pdf: a sheet for meeting the student
 ```
 
 Render the marked pages (`references/marking.md`, "Check the result") and look at every page with marks for at
@@ -159,6 +162,11 @@ least the first two students and a sample of the rest. Fix boxes and labels, reb
 If the teacher disagrees with a deduction, change that student's JSON (and `common_deductions` if it applies to
 everyone), rerun `annotate.py` for the affected students and `report.py summary`.
 
+When the teacher wants to sit with a student, add `exercises` to that student's `followup` (one short exercise per
+item of `to_improve`, with new numbers and a full solution) and run `report.py "<exam folder>" followup <id>`. The
+sheet has the talk questions with room to write, the correction quiz with its points and the score after it, the
+exercises, what to find out, and the solutions on the last page.
+
 ## Files in this skill
 
 * `scripts/find_exam.py`: find the exam, the formula sheet, the key and each student's files; `--create` opens a new
@@ -166,7 +174,7 @@ everyone), rerun `annotate.py` for the affected students and `report.py summary`
 * `scripts/prepare_pages.py`: page images (any scan size, photos, HEIC, Word) and percent locator grids.
 * `scripts/annotate.py`: validate a grading JSON and build the marked PDF for the student (cover page with the
   score and deductions, circled errors; no AI estimate, flags or talk questions).
-* `scripts/report.py`: the teacher's class summary PDF and CSV (with a card per student: AI estimate, evidence,
+* `scripts/report.py`: the follow-up sheet per student (`followup`), the teacher's class summary PDF and CSV (with a card per student: AI estimate, evidence,
   talk questions, points to check), and the key as a PDF.
 * `scripts/common.py`: folders, Chrome printing, poppler rendering, formulas kept left-to-right in Hebrew.
 * `assets/physics-formula-sheet-2027.pdf`: the Ministry of Education physics formula sheet, the default sheet.

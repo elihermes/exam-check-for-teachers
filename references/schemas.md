@@ -94,6 +94,18 @@ none and the skill's own Ministry of Education sheet is used), and `students`, e
   "strengths": ["כל חישוב התחיל מנוסחה מדף הנוסחאות, עם יחידות (שאלה 3א, 3ב)"],
   "to_improve": ["פוטנציאל בתוך מוליך: הוא קבוע ושווה לפוטנציאל על פני המוליך, ולכן V = kQ/R"],
   "flags": ["עמוד 6 חתוך בתחתית: ייתכן שחסרה שורה"],
+  "followup": {
+    "talk": {"intro": "הטעות המרכזית: גרף מהירות-זמן נקרא כגרף מקום.",
+             "questions": ["מה אומר קו אופקי בגרף מהירות?", "מה מייצג השטח מתחת לגרף?"]},
+    "retry": {"intro": "על כל סעיף שנפתר נכון חוזר שליש מהנקודות שירדו בו.",
+              "items": [{"part": "1ב", "task": "לחשב את המרחק מהשטח מתחת לגרף.", "points": 1.67}]},
+    "practice_intro": "דף תרגול אישי, תרגיל לכל פער.",
+    "practice": ["קריאת גרף מהירות", "שטח מתחת לגרף"],
+    "check": ["3ה(2) לא נענה: לברר אם נגמר הזמן."],
+    "exercises": [{"topic": "שטח מתחת לגרף", "q": "רוכב נע 3 שניות במהירות 6 m/s ואז מאט עד עצירה תוך 2 שניות.",
+                   "parts": ["חשבו את המרחק עד העצירה."],
+                   "solution": ["המרחק הוא השטח מתחת לגרף המהירות.", "f: x = 6·3 + ½·2·6 = 24 m"]}]
+  },
   "notes": [{"kind": "note", "page": 4, "box": [10, 40, 30, 6], "text": "סימון של המורה, לא נבדק"}],
   "similar_to": []
 }
@@ -111,6 +123,11 @@ Rules `annotate.py` enforces:
   marked PDF.
 * `strengths` and `to_improve` (2-4 Hebrew items each, written to the student, grading.md section 5) are printed
   on the cover of the student's marked PDF.
+* `followup` (the teacher's plan with the student, grading.md section 5) is printed only in the teacher's summary,
+  in the student's card: a short talk, a correction quiz whose `items` each return `points` (the summary adds them
+  up and shows the score after a full correction, capped at 100), practice topics and what to find out.
+  Optional `exercises` (topic, question, parts, solution) go only into the follow-up sheet (`report.py followup`);
+  a solution line that starts with `f:` is printed as a left-to-right formula line.
 
 Mark kinds: `deduct` (red circle and label with the points and the reason), `ok` (green check at the right edge
 of the box, optional), `note` (blue dashed box with `text`, no points). A deduction without a box (for a part the

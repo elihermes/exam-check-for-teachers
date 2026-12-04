@@ -78,6 +78,7 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
 | Close to the answer: a correct intermediate result, then one wrong step | up to half of the part |
 | Sketch with the right overall picture but wrong details | per wrong feature; keep the points for what is right |
 | Partial explanation (some reasoning, not all that was asked) | a quarter of the part, not the "missing explanation" half |
+| Another origin or positive direction than the key, with every value adjusted to it | no deduction |
 | Part of the request not answered (the direction, the time) | that request's share of the part |
 | A choice (multiple choice, true/false) without the explanation asked for | up to half of the part |
 | Wrong answer, no relevant work | the whole part |
@@ -94,7 +95,8 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
   or the features that are wrong and keep the rest. Do not take the whole part unless nothing relevant is right.
 * Before writing the totals, read each student's deductions once more as the student will: if two deductions
   describe one mistake, merge them; if a part lost everything but had a correct step, give that step its points.
-* A different correct method gets full credit.
+* A different correct method gets full credit. This includes another origin or positive direction than the key
+  or the question uses (zero at the roof instead of the ground), when every value is adjusted to it.
 * Multiple-choice and true/false with a required explanation: the choice alone is worth at most half.
 * "Choose N of M": count `extra_questions` as the teacher chose: `best` (default) or `first` (in the order
   written). List all answered questions in `questions`; put the counted ones in `counted`.
@@ -128,6 +130,19 @@ impersonal form ("כדאי לחזור על"). No imperatives (they are gendered)
 where words do the job ("לפי משפט פיתגורס משני הרכיבים"): a root or a sum of terms can come out in the wrong order
 in Hebrew text. Short values with units ("t = 4 s", "24 m/s") are fine.
 
+### The teacher's plan with each student (`followup`, summary only)
+
+The teacher can give each student a short talk and a personal correction quiz that earns back some points. For
+every student who lost points, write `followup` (references/schemas.md), in Hebrew to the teacher:
+
+* `talk`: the main misunderstanding in one or two lines (`intro`) and 2-3 short questions that test it.
+* `retry`: the 2-4 parts most worth solving again, each with what to do (`task`) and the points it returns: a third
+  of the points lost in that part unless the teacher chose otherwise. Prefer parts where one idea unlocks the answer.
+* `practice` (with an optional `practice_intro`): one topic per item of `to_improve`.
+* `check`: what to find out (unanswered parts, missing pages, time).
+
+A strong exam gets a short plan (one or two small items), not none: the teacher may still want a quiz for it.
+
 ## 6. Many students: one grader subagent per student
 
 Up to 3 students: grade them yourself. More: run one subagent per student, about 5 at a time in the background,
@@ -145,7 +160,7 @@ Read <skill>/references/grading.md, <skill>/references/marking.md, <skill>/refer
 Write <folder>/בדיקה/נתונים/<id>.json in the schema, then run
   python3 <skill>/scripts/annotate.py "<folder>" <id> --check
 and fix every ERROR. Do not write the PDF. Do not open other students' files. Reasons in Hebrew, 4-5 words.
-Write strengths and to_improve for the student (grading.md section 5).
+Write strengths, to_improve and followup for the student (grading.md section 5).
 Report back: the student's name, total, ai score, and any deduction you were unsure about.
 ```
 

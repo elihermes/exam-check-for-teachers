@@ -94,6 +94,8 @@ def validate(st, n_pages):
         warn.append("strengths: write 2-4 things the student did well (references/grading.md section 5)")
     if not st.get("to_improve") and float(total or 0) < 100:
         warn.append("to_improve: write 2-4 concepts to work on, each with a one-line explanation")
+    if not st.get("followup") and float(total or 0) < 100:
+        warn.append("followup: write the teacher's plan: talk, correction quiz with points, practice (references/grading.md section 5)")
     ai = st.get("ai") or {}
     if not isinstance(ai.get("score"), (int, float)) or not 0 <= ai["score"] <= 100:
         err.append("ai.score must be a number 0..100")

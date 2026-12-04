@@ -3,11 +3,13 @@
     python3 report.py "<exam folder>" summary     -> בדיקה/סיכום ציונים.pdf + סיכום ציונים.csv
 
 The summary is for the teacher only: besides the class tables it has one card per student with the AI estimate
-(score, evidence, talk questions) and the items for the teacher to check. The students' marked PDFs leave these out.
+(score, evidence, talk questions), the items for the teacher to check, and the follow-up plan
+(a short talk, a correction quiz that earns back some points, practice, what to find out). The students' marked PDFs leave these out.
     python3 report.py "<exam folder>" key         -> בדיקה/מחוון.pdf (from נתונים/key.json)
 """
 import argparse
 import csv
+import math
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -52,6 +54,8 @@ td.c { text-align: center; white-space: nowrap; }
 .cols ul, .card ul, .card ol { margin: 0; padding-right: 5mm; }
 .flags { background: #fff6e0; border-radius: 2mm; padding: 1.5mm 3mm; margin-top: 2mm; }
 .teacher { break-before: page; }
+.follow { background: #eef5ff; border-radius: 2mm; padding: 1.5mm 3mm; margin-top: 2mm; }
+.follow h4.fh { font-size: 10.5pt; color: #1d3f72; margin-top: .5mm; }
 """
 
 MODES = {"full_work": "התשובה הסופית וגם דרך החישוב, כל שלב",
@@ -73,6 +77,35 @@ def students(folder):
         else:
             out.append({"id": s["id"], "student": s["name"] or s["label"], "missing": True})
     return out
+
+
+def followup_html(s, lst):
+    """The teacher's plan with this student: a short talk, a correction quiz that earns back some points,
+    practice topics and what to find out (student JSON "followup", references/schemas.md)."""
+    f = s.get("followup") or {}
+    out = []
+    talk = f.get("talk") or {}
+    if talk.get("questions"):
+        intro = f"<div>{bidi(talk['intro'])}</div>" if talk.get("intro") else ""
+        out.append(f"<h4>שיחה קצרה ממוקדת (כ-10 דקות)</h4>{intro}<ol>{lst(talk['questions'])}</ol>")
+    retry = f.get("retry") or {}
+    items = retry.get("items") or []
+    if items:
+        pts = sum(float(i.get("points", 0)) for i in items)
+        counted = s.get("counted") or [q["q"] for q in s["questions"]]
+        raw = sum(float(q["score"]) for q in s["questions"] if q["q"] in counted)
+        after = min(100, math.floor(raw + pts + 0.5 + 1e-6))
+        rows = "".join(f"<li><b>{bidi(i['part'])}</b> (עד <span class='num'>{fmt(i['points'])}</span> נק׳): {bidi(i['task'])}</li>"
+                       for i in items)
+        intro = f"<div>{bidi(retry['intro'])}</div>" if retry.get("intro") else ""
+        out.append(f"<h4>שאלון תיקון: עד <span class='num'>{fmt(pts)}</span> נקודות "
+                   f"(ציון אחרי תיקון מלא: <span class='num'>{after}</span>)</h4>{intro}<ol>{rows}</ol>")
+    if f.get("practice"):
+        intro = f"<div>{bidi(f['practice_intro'])}</div>" if f.get("practice_intro") else ""
+        out.append(f"<h4>תרגול מומלץ</h4>{intro}<ul>{lst(f['practice'])}</ul>")
+    if f.get("check"):
+        out.append(f"<h4>כדאי לברר</h4><ul>{lst(f['check'])}</ul>")
+    return f"<div class='follow'><h4 class='fh'>המשך עבודה עם התלמיד/ה</h4>{''.join(out)}</div>" if out else ""
 
 
 def summary(folder):
@@ -150,6 +183,7 @@ def summary(folder):
         sc = int(round(ai.get("score", 0)))
         talk = (f"<h4>שאלות לשיחה קצרה עם התלמיד/ה</h4><ol>{lst(ai['questions'])}</ol>") if ai.get("questions") else ""
         flags = (f"<div class='flags'><h4>לבדיקת המורה</h4><ul>{lst(s['flags'])}</ul></div>") if s.get("flags") else ""
+        flags += followup_html(s, lst)
         cards.append(f"""<div class="card"><h3>{esc(s.get('student') or s.get('label') or s['id'])} · ציון {esc(s['total'])}</h3>
   <div><b>חשד לשימוש בבינה מלאכותית: <span class="num">{sc} / 100</span> ({ai_level(sc)})</b></div>
   <div class="bar"><i style="left:calc({sc}% - .6mm)"></i></div>
@@ -214,13 +248,82 @@ def key_pdf(folder):
     print(f"wrote {pdf.relative_to(folder)}")
 
 
+FOLLOW_CSS = """
+.box { border: 1px solid #c9d8f0; border-radius: 2.5mm; padding: 2.5mm 4mm; margin: 3mm 0; break-inside: avoid; }
+.box h2 { margin-top: 0; }
+.lines { height: 14mm; border-bottom: 1px dotted #9aa; margin: 1mm 0 2.5mm; }
+.ex { margin: 2.5mm 0; break-inside: avoid; }
+.ex ol { margin: 1mm 0; padding-right: 6mm; }
+.f { direction: ltr; unicode-bidi: isolate; text-align: right; font-family: "Courier New", monospace; margin: .5mm 0; }
+.sol { break-before: page; }
+"""
+
+
+def followup_pdf(folder, ids=None):
+    """One sheet per student for the teacher's meeting with the student: the talk questions, the correction quiz
+    with its points, practice exercises, what to find out, and the solutions to the exercises on the last page.
+    Built from the student JSON "followup" (references/schemas.md). Output: בדיקה/המשך עבודה - <name>.pdf"""
+    key = load_json(data_dir(folder) / "key.json") if (data_dir(folder) / "key.json").exists() else {}
+    lst = lambda xs: "".join(f"<li>{bidi(x)}</li>" for x in xs)
+    done = 0
+    for s in students(folder):
+        if s.get("missing") or not s.get("followup") or (ids and s["id"] not in ids):
+            continue
+        f, name = s["followup"], s.get("student") or s.get("label") or s["id"]
+        out = []
+        talk = f.get("talk") or {}
+        if talk.get("questions"):
+            qs = "".join(f"<li>{bidi(q)}<div class='lines'></div></li>" for q in talk["questions"])
+            intro = f"<div>{bidi(talk['intro'])}</div>" if talk.get("intro") else ""
+            out.append(f"<div class='box'><h2>שיחה קצרה</h2>{intro}<ol>{qs}</ol></div>")
+        retry = f.get("retry") or {}
+        if retry.get("items"):
+            pts = sum(float(i.get("points", 0)) for i in retry["items"])
+            counted = s.get("counted") or [q["q"] for q in s["questions"]]
+            raw = sum(float(q["score"]) for q in s["questions"] if q["q"] in counted)
+            after = min(100, math.floor(raw + pts + 0.5 + 1e-6))
+            items = "".join(f"<li><b>{bidi(i['part'])}</b> (עד <span class='num'>{fmt(i['points'])}</span> נק׳): {bidi(i['task'])}</li>"
+                            for i in retry["items"])
+            out.append(f"<div class='box'><h2>שאלון תיקון: עד <span class='num'>{fmt(pts)}</span> נקודות</h2>"
+                       f"<div>{bidi(retry.get('intro', ''))} הציון אחרי תיקון מלא: <span class='num'>{after}</span>.</div><ol>{items}</ol></div>")
+        exs = f.get("exercises") or []
+        if exs or f.get("practice"):
+            sub = lambda e: f"<ol>{lst(e['parts'])}</ol>" if e.get("parts") else ""
+            body = "".join(f"<div class='ex'><b>תרגיל {n}: {bidi(e.get('topic', ''))}</b><div>{bidi(e['q'])}</div>{sub(e)}</div>"
+                           for n, e in enumerate(exs, 1)) or f"<ul>{lst(f['practice'])}</ul>"
+            intro = f"<div>{bidi(f['practice_intro'])}</div>" if f.get("practice_intro") else ""
+            out.append(f"<div class='box'><h2>תרגול</h2>{intro}{body}</div>")
+        if f.get("check"):
+            out.append(f"<div class='box'><h2>לבירור</h2><ul>{lst(f['check'])}</ul></div>")
+        sols = "".join(f"<div class='ex'><b>תרגיל {n}</b>" + "".join(
+            f"<div class='f'>{esc(x[2:].strip())}</div>" if x.startswith("f:") else f"<div>{bidi(x)}</div>" for x in e.get("solution", []))
+            + "</div>" for n, e in enumerate(exs, 1) if e.get("solution"))
+        sol_html = f"<div class='sol'><h1>פתרונות לתרגול</h1>{sols}</div>" if sols else ""
+        title = key.get("title", "")
+        body = (f"<h1>המשך עבודה: {esc(name)}</h1><div class='sub'>ציון במבחן: <span class='num'>{esc(s['total'])}</span>"
+                f"{(' · ' + esc(title)) if title else ''}. דף לפגישה עם התלמיד/ה.</div>{''.join(out)}{sol_html}")
+        pdf = out_dir(folder) / f"המשך עבודה - {name}.pdf"
+        html_to_pdf(f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>המשך עבודה</title>{FONTS}'
+                    f'<style>{CSS}{FOLLOW_CSS}</style></head><body>{body}</body></html>', data_dir(folder) / f"followup-{s['id']}.html", pdf)
+        print(f"wrote {pdf.relative_to(folder)}")
+        done += 1
+    if not done:
+        print("no student with a followup plan" + (f" among {', '.join(ids)}" if ids else ""))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
-    ap.add_argument("what", choices=["summary", "key"])
+    ap.add_argument("what", choices=["summary", "key", "followup"])
+    ap.add_argument("ids", nargs="*", help="for followup: student ids (default: every student with a plan)")
     a = ap.parse_args()
     folder = Path(a.folder).resolve()
-    summary(folder) if a.what == "summary" else key_pdf(folder)
+    if a.what == "summary":
+        summary(folder)
+    elif a.what == "key":
+        key_pdf(folder)
+    else:
+        followup_pdf(folder, a.ids)
 
 
 if __name__ == "__main__":
