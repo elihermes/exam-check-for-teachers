@@ -93,7 +93,8 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
 * Close to the answer keeps credit. When the student's work is right up to one step (the average velocity computed
   correctly and then taken as the final velocity), or a sketch shows the right overall picture, deduct for the step
   or the features that are wrong and keep the rest. Do not take the whole part unless nothing relevant is right.
-* Before writing the totals, read each student's deductions once more as the student will: if two deductions
+* Before writing the totals, read each student's deductions once more as the student will: does each reason
+  describe what is written, read in context? Then: if two deductions
   describe one mistake, merge them; if a part lost everything but had a correct step, give that step its points.
 * A different correct method gets full credit. This includes another origin or positive direction than the key
   or the question uses (zero at the roof instead of the ground), when every value is adjusted to it.
@@ -114,6 +115,17 @@ Good: "חסר נימוק לפוטנציאל במוליך", "טעות חישוב 
 "נימוק נכון אך גרף שגוי", "הסעיף לא נענה כלל".
 
 Avoid: "שגוי" (too short), whole sentences, English, the student's name.
+
+Say what is wrong in the answer, not a guess about why the student wrote it. "בקטע הראשון יש מהירות קבועה" is
+what the page shows; "פירוש גרף מהירות כגרף מקום" is a theory about the student's thinking, and it can be wrong.
+Read the student's words in context before deducting: "נשארת במקום" means at rest, not that the student read a
+position graph; a word that looks like a mistake may be a synonym ("מתמדת" for constant). When the handwriting of
+a deciding word is unclear, read it again enlarged; if it stays unclear, give the reading that makes sense and
+say so in `flags`.
+
+Apply conventions the same way in every part and for every student: when the question defines the positive
+direction, a signed or positive value states the direction (+20 m/s is up when up is positive), as the key accepts
+for the acceleration.
 
 ## 5. What the student reads: strengths and what to work on
 
