@@ -21,6 +21,10 @@ Two audiences, two kinds of file. The marked PDF (`<name> - בדוק.pdf`) goes 
 the circled pages only. The AI estimate, the talk questions and the `flags` (לבדיקת המורה) are for the teacher and
 appear only in the class summary (`סיכום ציונים.pdf`), one card per student. Never put them back in the student's PDF.
 
+Credit: the class summary carries a RoeeAI stamp (top of the first page) and a closing credit line. The student's
+files, the key and the follow-up sheets carry no visible credit, only an invisible mark (1px white text) and the PDF's
+document properties (Author "RoeeAI - רועי איזמן"). `common.py` adds both; do not remove them.
+
 ## The folder
 
 ```

@@ -17,7 +17,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from annotate import ai_level  # noqa: E402
-from common import FONTS, bidi, data_dir, esc, fmt, html_to_pdf, load_json, out_dir  # noqa: E402
+from common import (CREDIT_CSS, FONTS, bidi, credit_line, credit_mark, credit_stamp, data_dir, esc, fmt,  # noqa: E402
+                    html_to_pdf, load_json, out_dir)
 
 CSS = """
 @page { size: A4; margin: 12mm 12mm 12mm 12mm; }
@@ -191,8 +192,10 @@ def summary(folder):
     flagged_html = "".join(f"<li><b>{esc(s.get('student') or s['id'])}</b>: <span class='num'>{int(round(s['ai']['score']))} / 100</span>. "
                            f"{bidi(s['ai'].get('summary', ''))}</li>" for s in flagged) or "<li>אין תלמידים עם חשד מעל 40.</li>"
     similar = [s for s in graded if s.get("similar_to")]
+    names = {s["id"]: s.get("student") or s["id"] for s in graded}
     similar_html = ("<h2>דמיון חריג בין תלמידים</h2><ul>" + "".join(
-        f"<li><b>{esc(s.get('student') or s['id'])}</b> דומה ל: {esc(', '.join(s['similar_to']))}</li>" for s in similar)
+        f"<li><b>{esc(s.get('student') or s['id'])}</b> דומה ל: "
+        f"{esc(', '.join(names.get(i, i) for i in s['similar_to']))}</li>" for s in similar)
         + "</ul>") if similar else ""
 
     lst = lambda xs: "".join(f"<li>{bidi(x)}</li>" for x in xs) or "<li>-</li>"
@@ -226,10 +229,12 @@ def summary(folder):
 <h2>חשד לשימוש בבינה מלאכותית</h2><ul>{flagged_html}</ul>
 <div class="small">ציון החשד (0-100, 100 = כמעט בוודאות AI) הוא הערכה לפי דרך הפתרון והכתיבה, ולא הוכחה. לבירור: שיחה קצרה עם התלמיד/ה על הצעדים שלו/ה.</div>
 {similar_html}
-{teacher_html}"""
+{teacher_html}
+{credit_line()}"""
     pdf = out_dir(folder) / "סיכום ציונים.pdf"
     html_to_pdf(f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>סיכום ציונים</title>{FONTS}'
-                f'<style>{CSS}</style></head><body>{body}</body></html>', data_dir(folder) / "summary.html", pdf)
+                f'<style>{CSS}{CREDIT_CSS} body {{ position: relative; }} h1, .sub {{ padding-left: 32mm; }}</style></head>'
+                f'<body>{credit_stamp()}{body}</body></html>', data_dir(folder) / "summary.html", pdf)
     print(f"wrote {pdf.relative_to(folder)} and {csv_path.relative_to(folder)}")
 
 
@@ -263,7 +268,7 @@ def key_pdf(folder):
 {rules_html}{f"<ul>{notes}</ul>" if notes else ""}{"".join(qs)}"""
     pdf = out_dir(folder) / "מחוון.pdf"
     html_to_pdf(f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>מחוון</title>{FONTS}'
-                f'<style>{CSS}</style></head><body>{body}</body></html>', data_dir(folder) / "key.html", pdf)
+                f'<style>{CSS}</style></head><body>{credit_mark()}{body}</body></html>', data_dir(folder) / "key.html", pdf)
     print(f"wrote {pdf.relative_to(folder)}")
 
 
@@ -321,7 +326,7 @@ def followup_pdf(folder, ids=None):
                 f"{(' · ' + esc(title)) if title else ''}. דף לפגישה עם התלמיד/ה.</div>{''.join(out)}{sol_html}")
         pdf = out_dir(folder) / f"המשך עבודה - {name}.pdf"
         html_to_pdf(f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>המשך עבודה</title>{FONTS}'
-                    f'<style>{CSS}{FOLLOW_CSS}</style></head><body>{body}</body></html>', data_dir(folder) / f"followup-{s['id']}.html", pdf)
+                    f'<style>{CSS}{FOLLOW_CSS}</style></head><body>{credit_mark()}{body}</body></html>', data_dir(folder) / f"followup-{s['id']}.html", pdf)
         print(f"wrote {pdf.relative_to(folder)}")
         done += 1
     if not done:

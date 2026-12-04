@@ -96,6 +96,9 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
 * Before writing the totals, read each student's deductions once more as the student will: does each reason
   describe what is written, read in context? Then: if two deductions
   describe one mistake, merge them; if a part lost everything but had a correct step, give that step its points.
+* Crossed-out work is not graded and not read: do not try to decipher what is under the lines, and do not use it
+  for or against the student (only the fact that there are corrections may count as a sign of own work). Grade
+  what the student left standing.
 * A different correct method gets full credit. This includes another origin or positive direction than the key
   or the question uses (zero at the roof instead of the ground), when every value is adjusted to it.
 * Multiple-choice and true/false with a required explanation: the choice alone is worth at most half.

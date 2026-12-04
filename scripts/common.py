@@ -19,6 +19,82 @@ LONG_SIDE = 1800                       # pixels on the long side of every page i
 FONTS = ('<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800'
          '&display=swap" rel="stylesheet">')
 
+# Credit. The teacher's summary shows it as a stamp; the student's files carry it only as an invisible mark and in
+# the PDF's document properties, so a student page stays clean but the source can still be found.
+CREDIT_BY = "RoeeAI"
+CREDIT_NAME = "רועי איזמן"
+CREDIT = f"{CREDIT_BY} - {CREDIT_NAME}"
+CREDIT_TOOL = "exam-check-for-teachers"
+CREDIT_URL = "github.com/roeea2/exam-check-for-teachers"
+
+CREDIT_CSS = """
+.credit-stamp { position: absolute; top: 0; left: 0; width: 27mm; height: 27mm; border: 1.2mm double #4a2a7f;
+  border-radius: 50%; color: #4a2a7f; transform: rotate(-9deg); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; line-height: 1.15; opacity: .9; }
+.credit-stamp b { font-size: 12pt; font-weight: 800; letter-spacing: .3pt; direction: ltr; }
+.credit-stamp span { font-size: 8pt; font-weight: 600; }
+.credit-stamp small { font-size: 5.6pt; direction: ltr; color: #6a4f9a; }
+.credit-line { margin-top: 6mm; padding-top: 2mm; border-top: 1px solid #ddd3ee; font-size: 8.5pt; color: #6a4f9a;
+  text-align: center; }
+.credit-line .ltr { direction: ltr; unicode-bidi: isolate; }
+"""
+
+
+def credit_stamp():
+    """The visible stamp for the teacher's summary: put it first in <body> (the body must be position: relative)."""
+    return (f'<div class="credit-stamp" aria-label="{esc(CREDIT)}"><b>{CREDIT_BY}</b><span>{CREDIT_NAME}</span>'
+            f'<small>exam check</small></div>')
+
+
+def credit_line():
+    """A closing line for the teacher's summary."""
+    return (f'<div class="credit-line">נבדק ונוצר בכלי בדיקת המבחנים של <b class="ltr">{CREDIT_BY}</b>, {CREDIT_NAME} '
+            f'· <span class="ltr">{CREDIT_URL}</span></div>')
+
+
+def credit_mark():
+    """An invisible mark for the student's files: 1px white text that a text search of the PDF still finds."""
+    return (f'<span style="position:absolute;left:0;top:0;font-size:1px;line-height:1px;color:#fff;'
+            f'white-space:nowrap" aria-hidden="true">{esc(CREDIT_TOOL)} by {esc(CREDIT)}</span>')
+
+
+def _pdf_string(s):
+    return b"<FEFF" + s.encode("utf-16-be").hex().upper().encode() + b">"
+
+
+def stamp_pdf_info(pdf_path):
+    """Write the credit into the PDF's document properties (Author, Creator, Keywords) as an incremental update.
+    Chrome ignores <meta name="author">, so this appends a new Info dictionary. Best effort: on any surprise in the
+    file structure the PDF is left as Chrome wrote it."""
+    p = Path(pdf_path)
+    try:
+        data = p.read_bytes()
+        end = re.search(rb"startxref\s+(\d+)\s+%%EOF\s*$", data[-1024:])
+        trailer = re.findall(rb"trailer\s*<<(.*?)>>\s*startxref", data[-4096:], re.S)
+        if not end or not trailer:
+            return
+        tr = trailer[-1]
+        size = int(re.search(rb"/Size\s+(\d+)", tr).group(1))
+        root = re.search(rb"/Root\s+(\d+\s+\d+\s+R)", tr).group(1)
+        old = b""
+        ref = re.search(rb"/Info\s+(\d+)\s+(\d+)\s+R", tr)
+        if ref:
+            obj = re.search(rb"(?<![0-9])" + ref.group(1) + rb"\s+" + ref.group(2) + rb"\s+obj\s*<<(.*?)>>\s*endobj",
+                            data, re.S)
+            if obj:
+                old = obj.group(1)
+        old = re.sub(rb"/(?:Author|Creator|Keywords|Subject)\s*(?:\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>)\s*", b"", old)
+        info = (old.rstrip() + b"\n/Author " + _pdf_string(CREDIT) + b"\n/Creator " + _pdf_string(f"{CREDIT_TOOL} by {CREDIT_BY} ({CREDIT_URL})")
+                + b"\n/Keywords " + _pdf_string(f"{CREDIT_BY}, {CREDIT_NAME}, {CREDIT_TOOL}"))
+        lead = b"" if data.endswith(b"\n") else b"\n"
+        off = len(data) + len(lead)
+        new_obj = f"{size} 0 obj\n<<".encode() + info + b">>\nendobj\n"
+        xref = (f"xref\n{size} 1\n{off:010d} 00000 n \ntrailer\n<</Size {size + 1} /Root ".encode() + root
+                + f" /Info {size} 0 R /Prev {end.group(1).decode()}>>\nstartxref\n{off + len(new_obj)}\n%%EOF\n".encode())
+        p.write_bytes(data + lead + new_obj + xref)
+    except (OSError, AttributeError, ValueError):
+        return
+
 
 def out_dir(folder):
     return Path(folder) / OUT_DIR
@@ -116,6 +192,7 @@ def html_to_pdf(html_text, html_path, pdf_path):
                     "--allow-file-access-from-files", "--virtual-time-budget=15000",
                     f"--print-to-pdf={Path(pdf_path).resolve()}", html_path.resolve().as_uri()],
                    check=True, capture_output=True, timeout=300)
+    stamp_pdf_info(pdf_path)
     return Path(pdf_path)
 
 

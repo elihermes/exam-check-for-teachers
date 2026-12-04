@@ -16,8 +16,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (FONTS, PAGE_CSS, bidi, data_dir, esc, fmt, html_to_pdf, load_json, out_dir,  # noqa: E402
-                    pages_dir, safe_name)
+from common import (FONTS, PAGE_CSS, bidi, credit_mark, data_dir, esc, fmt, html_to_pdf, load_json,  # noqa: E402
+                    out_dir, pages_dir, safe_name)
 
 AI_LEVELS = [(20, "נמוך מאוד"), (40, "נמוך"), (60, "לא חד-משמעי"), (80, "גבוה"), (100, "גבוה מאוד")]
 TOL = 0.011
@@ -253,7 +253,7 @@ def build(folder, sid, check_only):
     if check_only:
         print(f"  {sid} ok: total {st['total']}, ai {st['ai']['score']}")
         return True
-    body = cover(st, key)
+    body = credit_mark() + cover(st, key)       # invisible credit; the student sees no stamp
     for i, img in enumerate(pages, 1):
         body += (f'<section class="pg"><div class="frame"><img src="{img.name}">'
                  f'<div class="ov">{page_overlay(st, i)}</div></div></section>')
