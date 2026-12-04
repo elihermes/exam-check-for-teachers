@@ -54,8 +54,11 @@ td.c { text-align: center; white-space: nowrap; }
 .cols ul, .card ul, .card ol { margin: 0; padding-right: 5mm; }
 .flags { background: #fff6e0; border-radius: 2mm; padding: 1.5mm 3mm; margin-top: 2mm; }
 .teacher { break-before: page; }
+ol.heb { list-style-type: hebrew; }
 .follow { background: #eef5ff; border-radius: 2mm; padding: 1.5mm 3mm; margin-top: 2mm; }
 .follow h4.fh { font-size: 10.5pt; color: #1d3f72; margin-top: .5mm; }
+.follow .f { direction: ltr; unicode-bidi: isolate; text-align: right; font-family: "Courier New", monospace; }
+.follow ol ol { margin: .5mm 0; }
 """
 
 MODES = {"full_work": "התשובה הסופית וגם דרך החישוב, כל שלב",
@@ -77,6 +80,19 @@ def students(folder):
         else:
             out.append({"id": s["id"], "student": s["name"] or s["label"], "missing": True})
     return out
+
+
+def solution_lines(e):
+    """A solution line that starts with "f:" is a formula, printed left to right."""
+    return "".join(f"<div class='f'>{esc(x[2:].strip())}</div>" if x.startswith("f:") else f"<div>{bidi(x)}</div>"
+                   for x in e.get("solution", []))
+
+
+def exercise_html(e, with_solution=False):
+    parts = "".join(f"<li>{bidi(p)}</li>" for p in e.get("parts", []))
+    sol = f"<div class='small'><b>פתרון:</b>{solution_lines(e)}</div>" if with_solution and e.get("solution") else ""
+    sub = f'<ol class="heb">{parts}</ol>' if parts else ""
+    return f"<li><b>{bidi(e.get('topic', ''))}</b>: {bidi(e['q'])}{sub}{sol}</li>"
 
 
 def followup_html(s, lst):
@@ -103,6 +119,9 @@ def followup_html(s, lst):
     if f.get("practice"):
         intro = f"<div>{bidi(f['practice_intro'])}</div>" if f.get("practice_intro") else ""
         out.append(f"<h4>תרגול מומלץ</h4>{intro}<ul>{lst(f['practice'])}</ul>")
+    exs = f.get("exercises") or []
+    if exs:
+        out.append(f"<h4>דף תרגול אישי (גם בקובץ המשך עבודה)</h4><ol>{''.join(exercise_html(e, True) for e in exs)}</ol>")
     if f.get("check"):
         out.append(f"<h4>כדאי לברר</h4><ul>{lst(f['check'])}</ul>")
     return f"<div class='follow'><h4 class='fh'>המשך עבודה עם התלמיד/ה</h4>{''.join(out)}</div>" if out else ""
@@ -288,16 +307,14 @@ def followup_pdf(folder, ids=None):
                        f"<div>{bidi(retry.get('intro', ''))} הציון אחרי תיקון מלא: <span class='num'>{after}</span>.</div><ol>{items}</ol></div>")
         exs = f.get("exercises") or []
         if exs or f.get("practice"):
-            sub = lambda e: f"<ol>{lst(e['parts'])}</ol>" if e.get("parts") else ""
+            sub = lambda e: f"<ol class='heb'>{lst(e['parts'])}</ol>" if e.get("parts") else ""
             body = "".join(f"<div class='ex'><b>תרגיל {n}: {bidi(e.get('topic', ''))}</b><div>{bidi(e['q'])}</div>{sub(e)}</div>"
                            for n, e in enumerate(exs, 1)) or f"<ul>{lst(f['practice'])}</ul>"
             intro = f"<div>{bidi(f['practice_intro'])}</div>" if f.get("practice_intro") else ""
             out.append(f"<div class='box'><h2>תרגול</h2>{intro}{body}</div>")
         if f.get("check"):
             out.append(f"<div class='box'><h2>לבירור</h2><ul>{lst(f['check'])}</ul></div>")
-        sols = "".join(f"<div class='ex'><b>תרגיל {n}</b>" + "".join(
-            f"<div class='f'>{esc(x[2:].strip())}</div>" if x.startswith("f:") else f"<div>{bidi(x)}</div>" for x in e.get("solution", []))
-            + "</div>" for n, e in enumerate(exs, 1) if e.get("solution"))
+        sols = "".join(f"<div class='ex'><b>תרגיל {n}</b>{solution_lines(e)}</div>" for n, e in enumerate(exs, 1) if e.get("solution"))
         sol_html = f"<div class='sol'><h1>פתרונות לתרגול</h1>{sols}</div>" if sols else ""
         title = key.get("title", "")
         body = (f"<h1>המשך עבודה: {esc(name)}</h1><div class='sub'>ציון במבחן: <span class='num'>{esc(s['total'])}</span>"

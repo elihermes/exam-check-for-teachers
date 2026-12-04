@@ -31,7 +31,7 @@ def words(s):
     return len([w for w in re.split(r"\s+", s.strip()) if w])
 
 
-def validate(st, n_pages):
+def validate(st, n_pages, exercises_below=60):
     """Return (errors, warnings). Errors block the PDF; warnings are printed."""
     err, warn = [], []
     qs = st.get("questions", [])
@@ -96,6 +96,9 @@ def validate(st, n_pages):
         warn.append("to_improve: write 2-4 concepts to work on, each with a one-line explanation")
     if not st.get("followup") and float(total or 0) < 100:
         warn.append("followup: write the teacher's plan: talk, correction quiz with points, practice (references/grading.md section 5)")
+    elif float(total or 0) < exercises_below and not (st.get("followup") or {}).get("exercises"):
+        warn.append(f"followup.exercises: the grade is under {exercises_below}, so write one exercise per to_improve item "
+                    "with a full solution (references/grading.md section 5)")
     ai = st.get("ai") or {}
     if not isinstance(ai.get("score"), (int, float)) or not 0 <= ai["score"] <= 100:
         err.append("ai.score must be a number 0..100")
@@ -239,7 +242,8 @@ def build(folder, sid, check_only):
     data = data_dir(folder)
     st = load_json(data / f"{sid}.json")
     pages = sorted(pages_dir(folder, sid).glob("p[0-9][0-9].*"))
-    err, warn = validate(st, len(pages))
+    key = load_json(data / "key.json") if (data / "key.json").exists() else {}
+    err, warn = validate(st, len(pages), (key.get("policy") or {}).get("exercises_below", 60))
     for w in warn:
         print(f"  {sid} warning: {w}")
     if err:
@@ -249,7 +253,6 @@ def build(folder, sid, check_only):
     if check_only:
         print(f"  {sid} ok: total {st['total']}, ai {st['ai']['score']}")
         return True
-    key = load_json(data / "key.json") if (data / "key.json").exists() else {}
     body = cover(st, key)
     for i, img in enumerate(pages, 1):
         body += (f'<section class="pg"><div class="frame"><img src="{img.name}">'

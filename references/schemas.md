@@ -126,8 +126,9 @@ Rules `annotate.py` enforces:
 * `followup` (the teacher's plan with the student, grading.md section 5) is printed only in the teacher's summary,
   in the student's card: a short talk, a correction quiz whose `items` each return `points` (the summary adds them
   up and shows the score after a full correction, capped at 100), practice topics and what to find out.
-  Optional `exercises` (topic, question, parts, solution) go only into the follow-up sheet (`report.py followup`);
-  a solution line that starts with `f:` is printed as a left-to-right formula line.
+  `exercises` (topic, question, parts, solution) are required under `policy.exercises_below` (default 60) and
+  optional above it. They print in the summary card and in the follow-up sheet (`report.py followup`); a solution
+  line that starts with `f:` is printed as a left-to-right formula line.
 
 Mark kinds: `deduct` (red circle and label with the points and the reason), `ok` (green check at the right edge
 of the box, optional), `note` (blue dashed box with `text`, no points). A deduction without a box (for a part the

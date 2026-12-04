@@ -190,7 +190,8 @@ def main():
     if bundled:
         print("formulas: none in the folder; using the bundled Ministry of Education physics formula sheet (2027)")
     else:
-        print(f"formulas: {', '.join(result['formulas']['files']) or '(no formula sheet: use the exam\'s formula box or ask the teacher)'}")
+        none = "(no formula sheet: use the exam's formula box or ask the teacher)"
+        print(f"formulas: {', '.join(result['formulas']['files']) or none}")
     print(f"students: {len(students)}")
     for s in result["students"]:
         who = s["name"] or f"(name from the first page; file: {s['label']})"

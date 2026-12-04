@@ -140,6 +140,10 @@ every student who lost points, write `followup` (references/schemas.md), in Hebr
   of the points lost in that part unless the teacher chose otherwise. Prefer parts where one idea unlocks the answer.
 * `practice` (with an optional `practice_intro`): one topic per item of `to_improve`.
 * `check`: what to find out (unanswered parts, missing pages, time).
+* `exercises`: required when the grade is under 60 (`policy.exercises_below` in key.json changes the line). One
+  short exercise per item of `to_improve`, with new numbers, sub-parts, and a full solution (a line that starts with
+  `f:` is printed as a left-to-right formula). If a whole question was skipped, add one on its topic. The exercises
+  show in the teacher's summary card and in the follow-up sheet (`report.py followup`).
 
 A strong exam gets a short plan (one or two small items), not none: the teacher may still want a quiz for it.
 

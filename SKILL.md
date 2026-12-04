@@ -132,7 +132,8 @@ For each student (yourself for up to 3, otherwise one grader subagent per studen
 5. Write what the student reads: `strengths` (what was done well) and `to_improve` (the concepts behind the
    main mistakes, each explained in one line), in Hebrew to the student (`references/grading.md` section 5).
 6. Write the teacher's plan `followup`: a short talk, a correction quiz that returns some points (a third of what
-   was lost in each retried part), practice and what to find out. It goes to the teacher's summary only.
+   was lost in each retried part), practice and what to find out. Under 60, add `exercises`: one per item of
+   `to_improve`, with full solutions. It goes to the teacher's summary and follow-up sheet only.
 7. Write `נתונים/<id>.json` and run `python3 scripts/annotate.py "<exam folder>" <id> --check` until it passes.
 
 Then compare the class: the same part across students (consistent points), and unusual shared mistakes or wording
