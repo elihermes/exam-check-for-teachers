@@ -91,6 +91,8 @@ none and the skill's own Ministry of Education sheet is used), and `students`, e
     "ai_signs": ["חלק מהנימוקים מנוסחים כמו בספר"],
     "questions": ["מה זה ה-75 שכתבת בשאלה 3א? איך הגעת אליו?"]
   },
+  "strengths": ["כל חישוב התחיל מנוסחה מדף הנוסחאות, עם יחידות (שאלה 3א, 3ב)"],
+  "to_improve": ["פוטנציאל בתוך מוליך: הוא קבוע ושווה לפוטנציאל על פני המוליך, ולכן V = kQ/R"],
   "flags": ["עמוד 6 חתוך בתחתית: ייתכן שחסרה שורה"],
   "notes": [{"kind": "note", "page": 4, "box": [10, 40, 30, 6], "text": "סימון של המורה, לא נבדק"}],
   "similar_to": []
@@ -105,6 +107,10 @@ Rules `annotate.py` enforces:
 * `box` is `[x, y, w, h]` in percent of the page image (x from the left edge, y from the top), read from the
   locator grid; `page` is 1-based in the student's own page order;
 * `ai.score` is 0-100 (100 = solved with AI for sure), with evidence lists.
+* `ai` and `flags` are printed only in the teacher's class summary (`report.py summary`), never in the student's
+  marked PDF.
+* `strengths` and `to_improve` (2-4 Hebrew items each, written to the student, grading.md section 5) are printed
+  on the cover of the student's marked PDF.
 
 Mark kinds: `deduct` (red circle and label with the points and the reason), `ok` (green check at the right edge
 of the box, optional), `note` (blue dashed box with `text`, no points). A deduction without a box (for a part the

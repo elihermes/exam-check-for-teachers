@@ -1,6 +1,9 @@
 """Class reports: the grade summary (PDF + CSV for Excel) and the answer key as a PDF.
 
     python3 report.py "<exam folder>" summary     -> בדיקה/סיכום ציונים.pdf + סיכום ציונים.csv
+
+The summary is for the teacher only: besides the class tables it has one card per student with the AI estimate
+(score, evidence, talk questions) and the items for the teacher to check. The students' marked PDFs leave these out.
     python3 report.py "<exam folder>" key         -> בדיקה/מחוון.pdf (from נתונים/key.json)
 """
 import argparse
@@ -40,6 +43,15 @@ td.c { text-align: center; white-space: nowrap; }
 .q { break-inside: avoid; border: 1px solid #ddd3ee; border-radius: 2.5mm; padding: 2.5mm 4mm; margin: 3mm 0; }
 .part { margin: 1.5mm 0; padding-right: 3mm; border-right: 3px solid #b9a3e6; }
 .small { font-size: 8.8pt; color: #666; }
+.card { break-inside: avoid; border: 1.5px solid #4a2a7f; border-radius: 3mm; padding: 3mm 4mm; margin: 3mm 0; }
+.card h3 { font-size: 12pt; margin: 0 0 1mm; color: #2a1650; }
+.bar { height: 3.5mm; background: linear-gradient(90deg, #2e7d32, #f9a825, #c62828); border-radius: 2mm; position: relative; margin: 1.5mm 0 1mm; direction: ltr; }
+.bar i { position: absolute; top: -1.3mm; width: 1.2mm; height: 6mm; background: #1c1b1f; border-radius: 1mm; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 1.5mm; }
+.cols h4, .card h4 { font-size: 10pt; margin: 1.5mm 0 .5mm; }
+.cols ul, .card ul, .card ol { margin: 0; padding-right: 5mm; }
+.flags { background: #fff6e0; border-radius: 2mm; padding: 1.5mm 3mm; margin-top: 2mm; }
+.teacher { break-before: page; }
 """
 
 MODES = {"full_work": "התשובה הסופית וגם דרך החישוב, כל שלב",
@@ -131,9 +143,26 @@ def summary(folder):
         f"<li><b>{esc(s.get('student') or s['id'])}</b> דומה ל: {esc(', '.join(s['similar_to']))}</li>" for s in similar)
         + "</ul>") if similar else ""
 
+    lst = lambda xs: "".join(f"<li>{bidi(x)}</li>" for x in xs) or "<li>-</li>"
+    cards = []
+    for s in graded:
+        ai = s.get("ai") or {}
+        sc = int(round(ai.get("score", 0)))
+        talk = (f"<h4>שאלות לשיחה קצרה עם התלמיד/ה</h4><ol>{lst(ai['questions'])}</ol>") if ai.get("questions") else ""
+        flags = (f"<div class='flags'><h4>לבדיקת המורה</h4><ul>{lst(s['flags'])}</ul></div>") if s.get("flags") else ""
+        cards.append(f"""<div class="card"><h3>{esc(s.get('student') or s.get('label') or s['id'])} · ציון {esc(s['total'])}</h3>
+  <div><b>חשד לשימוש בבינה מלאכותית: <span class="num">{sc} / 100</span> ({ai_level(sc)})</b></div>
+  <div class="bar"><i style="left:calc({sc}% - .6mm)"></i></div>
+  <div>{bidi(ai.get('summary', ''))}</div>
+  <div class="cols"><div><h4>סימנים לעבודה עצמית</h4><ul>{lst(ai.get('human_signs', []))}</ul></div>
+    <div><h4>סימנים לשימוש ב-AI</h4><ul>{lst(ai.get('ai_signs', []))}</ul></div></div>{talk}{flags}</div>""")
+    teacher_html = (f'<div class="teacher"><h2>פירוט לכל תלמיד (למורה בלבד)</h2>'
+                    f'<div class="small">הערכת החשד לשימוש ב-AI והנקודות לבדיקה לא מופיעות בקובצי הבדיקה של התלמידים, '
+                    f'כדי שאפשר יהיה לשלוח אותם לתלמידים.</div>{"".join(cards)}</div>')
+
     title = key.get("title", "")
     body = f"""<h1>סיכום ציונים{(": " + esc(title)) if title else ""}</h1>
-<div class="sub">נבדקו {len(graded)} מתוך {len(sts)} מבחנים. הדפים המסומנים של כל תלמיד נמצאים באותה תיקייה.</div>
+<div class="sub">למורה בלבד. נבדקו {len(graded)} מתוך {len(sts)} מבחנים. הדפים המסומנים של כל תלמיד נמצאים באותה תיקייה, ואפשר לשלוח אותם לתלמידים.</div>
 <div class="stats"><div class="stat"><b>{fmt(statistics.mean(scores))}</b>ממוצע</div>
 <div class="stat"><b>{fmt(statistics.median(scores))}</b>חציון</div><div class="stat"><b>{fmt(max(scores))}</b>הגבוה</div>
 <div class="stat"><b>{fmt(min(scores))}</b>הנמוך</div><div class="stat"><b>{sum(1 for v in scores if v >= 55)}</b>עברו (55+)</div></div>
@@ -143,7 +172,8 @@ def summary(folder):
 <h2>הטעויות הנפוצות בכיתה</h2><table><tr><th>סעיף והסיבה</th><th>תלמידים</th><th>הורדה ממוצעת</th></tr>{common or "<tr><td colspan='3'>אין</td></tr>"}</table>
 <h2>חשד לשימוש בבינה מלאכותית</h2><ul>{flagged_html}</ul>
 <div class="small">ציון החשד (0-100, 100 = כמעט בוודאות AI) הוא הערכה לפי דרך הפתרון והכתיבה, ולא הוכחה. לבירור: שיחה קצרה עם התלמיד/ה על הצעדים שלו/ה.</div>
-{similar_html}"""
+{similar_html}
+{teacher_html}"""
     pdf = out_dir(folder) / "סיכום ציונים.pdf"
     html_to_pdf(f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>סיכום ציונים</title>{FONTS}'
                 f'<style>{CSS}</style></head><body>{body}</body></html>', data_dir(folder) / "summary.html", pdf)

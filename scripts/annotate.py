@@ -1,5 +1,6 @@
 """Check a student's grading JSON and build the marked PDF: a Hebrew cover page, then the student's own pages
-with every deduction circled in red and explained, then (when the AI suspicion is high) questions for a talk.
+with every deduction circled in red and explained. The PDF is meant to be sent to the student, so it holds no AI
+estimate, no teacher flags and no talk questions: report.py puts those in the teacher's class summary.
 
     python3 annotate.py "<exam folder>" s01 [s02 ...]      build those students
     python3 annotate.py "<exam folder>" --all               build everyone who has a JSON
@@ -8,6 +9,7 @@ with every deduction circled in red and explained, then (when the AI suspicion i
 Reads בדיקה/נתונים/<id>.json (format: references/schemas.md) and בדיקה/עמודים/<id>/p01.jpg ...
 Writes בדיקה/<student name> - בדוק.pdf. Exits with code 1 when a JSON has errors.
 """
+import math
 import argparse
 import re
 import sys
@@ -83,10 +85,15 @@ def validate(st, n_pages):
         err.append(f"counted questions {unknown} are not in 'questions'")
     raw = sum(float(q.get("score", 0)) for q in qs if q["q"] in counted)
     total = st.get("total")
-    if total is None or abs(round(raw) - float(total)) > 0.5:
-        err.append(f"total should be round({fmt(raw)}) = {round(raw)}, got {total}")
+    expected = math.floor(raw + 0.5 + 1e-6)          # school rounding: 60.5 -> 61 (Python's round gives 60)
+    if total is None or abs(expected - float(total)) > 0.5:
+        err.append(f"total should be round({fmt(raw)}) = {expected}, got {total}")
     elif not 0 <= float(total) <= 100:
         err.append(f"total {total} outside 0..100")
+    if not st.get("strengths"):
+        warn.append("strengths: write 2-4 things the student did well (references/grading.md section 5)")
+    if not st.get("to_improve") and float(total or 0) < 100:
+        warn.append("to_improve: write 2-4 concepts to work on, each with a one-line explanation")
     ai = st.get("ai") or {}
     if not isinstance(ai.get("score"), (int, float)) or not 0 <= ai["score"] <= 100:
         err.append("ai.score must be a number 0..100")
@@ -101,7 +108,6 @@ def validate(st, n_pages):
 CSS = PAGE_CSS + """
 .cover { padding: 2mm 4mm; direction: rtl; font-size: 10pt; line-height: 1.4; page-break-after: always; break-after: page; }
 .num { direction: ltr; unicode-bidi: isolate; display: inline-block; white-space: nowrap; }
-.ai, .flags { break-inside: avoid; }
 .cover h1 { font-size: 19pt; margin: 0 0 1mm; color: #2a1650; }
 .cover .sub { color: #555; margin-bottom: 4mm; }
 .top { display: flex; gap: 6mm; align-items: center; margin-bottom: 4mm; }
@@ -118,15 +124,14 @@ th { background: #f3eefb; color: #2a1650; }
 tr.qrow td { background: #faf8fd; font-weight: 700; }
 td.pts { white-space: nowrap; text-align: center; width: 16mm; }
 td.red { color: #c62828; }
-.ai { border: 2px solid #4a2a7f; border-radius: 3mm; padding: 3mm 4mm; margin-top: 2mm; }
-.ai h2 { font-size: 12.5pt; margin: 0 0 1.5mm; color: #2a1650; }
-.bar { height: 4mm; background: linear-gradient(90deg, #2e7d32, #f9a825, #c62828); border-radius: 2mm; position: relative; margin: 2mm 0 1mm; direction: ltr; }
-.bar i { position: absolute; top: -1.5mm; width: 1.2mm; height: 7mm; background: #1c1b1f; border-radius: 1mm; }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 2mm; }
-.cols h3 { font-size: 10.5pt; margin: 0 0 1mm; }
-.cols ul { margin: 0; padding-right: 5mm; }
-.small { font-size: 8.8pt; color: #666; margin-top: 2mm; }
-.flags { background: #fff6e0; border-radius: 2mm; padding: 2mm 4mm; margin-top: 3mm; }
+.fb { break-inside: avoid; border-radius: 3mm; padding: 2mm 4mm; margin-top: 2.5mm; }
+.fb h2 { font-size: 11.5pt; margin: 0 0 1mm; }
+.fb ul { margin: 0; padding-right: 5mm; }
+.fb li { margin: .6mm 0; }
+.fb.good { background: #eef7ee; border: 1.5px solid #2e7d32; }
+.fb.good h2 { color: #1b5e20; }
+.fb.work { background: #f5f0fc; border: 1.5px solid #4a2a7f; }
+.fb.work h2 { color: #2a1650; }
 .mk { position: absolute; border: 2.4px solid #e0201b; border-radius: 50%; }
 .nt { position: absolute; border: 1.8px dashed #1565c0; border-radius: 2mm; }
 .lb { position: absolute; direction: rtl; font: 700 9.5pt Heebo, Arial, sans-serif; color: #c00000;
@@ -138,9 +143,6 @@ td.red { color: #c62828; }
 .stamp { position: absolute; left: 1.5%; top: 1%; width: 17mm; height: 17mm; border-radius: 50%; border: 2.6px solid #c62828;
          color: #c62828; background: rgba(255,255,255,.9); font: 800 15pt Heebo, Arial, sans-serif; display: flex;
          align-items: center; justify-content: center; line-height: 1; }
-.oral { padding: 6mm 8mm; direction: rtl; font-size: 11pt; line-height: 1.55; }
-.oral h1 { font-size: 16pt; color: #2a1650; margin: 0 0 2mm; }
-.oral li { margin: 2mm 0; }
 """
 
 
@@ -209,39 +211,26 @@ def cover(st, key):
             rows.append(f'<tr><td></td><td>סעיף {esc(p["part"])}</td>'
                         f'<td class="pts{"" if full else " red"}"><span class="num">{fmt(p["score"])} / {fmt(p["max"])}</span></td>'
                         f'<td class="red">{"<br>".join(reasons) if reasons else ("✓" if full else "")}</td></tr>')
-    ai = st.get("ai", {})
-    sc = int(round(ai.get("score", 0)))
-    lst = lambda xs: "".join(f"<li>{bidi(x)}</li>" for x in xs) or "<li>-</li>"
-    flags = st.get("flags", [])
-    flags_html = (f'<div class="flags"><b>לבדיקת המורה:</b><ul>{lst(flags)}</ul></div>') if flags else ""
     mode = {"full_work": "נבדקו התשובה הסופית וגם דרך החישוב.",
             "answer_first": "תשובה נכונה קיבלה ניקוד מלא; הדרך נבדקה לניקוד חלקי.",
             "final_answer": "נבדקה רק התשובה הסופית."}.get(((key or {}).get("policy") or {}).get("grading_mode"), "")
     who = esc(st.get("student") or st.get("label") or st.get("id"))
     cls = f'<div>כיתה: {esc(st["class"])}</div>' if st.get("class") else ""
+    # this PDF goes to the student: no AI estimate, no teacher flags, no talk questions (they are in the class summary),
+    # but what the student did well and what to work on
+    lst = lambda xs: "".join(f"<li>{bidi(x)}</li>" for x in xs)
+    feedback = ""
+    if st.get("strengths"):
+        feedback += f'<div class="fb good"><h2>מה עשית טוב</h2><ul>{lst(st["strengths"])}</ul></div>'
+    if st.get("to_improve"):
+        feedback += f'<div class="fb work"><h2>על מה כדאי לעבוד</h2><ul>{lst(st["to_improve"])}</ul></div>'
     return f"""<div class="cover">
   <h1>בדיקת מבחן{(": " + esc(title)) if title else ""}</h1>
   <div class="sub">נבדק בעזרת Claude לפי מחוון. {mode} הסימונים באדום מופיעים על דפי התלמיד בעמודים הבאים.</div>
   <div class="top"><div class="score"><b>{esc(st["total"])}</b><span>מתוך 100</span></div>
     <div class="who"><div><b>{who}</b></div>{cls}<div>שאלות שנספרו: {", ".join(esc(c) for c in counted)}</div></div></div>
-  <table><tr><th style="width:22%">שאלה</th><th style="width:14%">סעיף</th><th>ניקוד</th><th>הורדות</th></tr>{"".join(rows)}</table>
-  <div class="ai"><h2>חשד לשימוש בבינה מלאכותית: <span class="num">{sc} / 100</span> ({ai_level(sc)})</h2>
-    <div class="bar"><i style="left:calc({sc}% - .6mm)"></i></div>
-    <div>{bidi(ai.get("summary", ""))}</div>
-    <div class="cols"><div><h3>סימנים לעבודה עצמית</h3><ul>{lst(ai.get("human_signs", []))}</ul></div>
-      <div><h3>סימנים לשימוש ב-AI</h3><ul>{lst(ai.get("ai_signs", []))}</ul></div></div>
-    <div class="small">זו הערכה לפי דרך הפתרון והכתיבה, לא הוכחה. בחשד גבוה מומלץ לברר בשיחה קצרה עם התלמיד/ה.</div>
-  </div>{flags_html}
+  <table><tr><th style="width:22%">שאלה</th><th style="width:14%">סעיף</th><th>ניקוד</th><th>הורדות</th></tr>{"".join(rows)}</table>{feedback}
 </div>"""
-
-
-def oral(st):
-    qs = (st.get("ai") or {}).get("questions") or []
-    if not qs:
-        return ""
-    items = "".join(f"<li>{bidi(x)}</li>" for x in qs)
-    return f"""<section class="pg"><div class="oral" style="width:100%"><h1>שאלות לשיחה קצרה עם התלמיד/ה</h1>
-  <div>שאלות על הצעדים והטעויות של התלמיד/ה עצמו/ה. מי שפתר/ה בעצמו/ה מסביר/ה אותן מיד.</div><ol>{items}</ol></div></section>"""
 
 
 def build(folder, sid, check_only):
@@ -263,7 +252,6 @@ def build(folder, sid, check_only):
     for i, img in enumerate(pages, 1):
         body += (f'<section class="pg"><div class="frame"><img src="{img.name}">'
                  f'<div class="ov">{page_overlay(st, i)}</div></div></section>')
-    body += oral(st)
     html_text = (f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>{esc(st.get("student") or sid)}</title>'
                  f'{FONTS}<style>{CSS}</style></head><body>{body}</body></html>')
     name = safe_name(st.get("student") or st.get("label") or sid)

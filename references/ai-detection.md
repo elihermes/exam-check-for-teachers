@@ -56,6 +56,9 @@ empty exam is 41-60 at most ("אין מספיק חומר לשפוט") unless som
 
 ## What to write
 
+All of this is for the teacher: `report.py summary` prints it in the class summary, one card per student. The
+student's marked PDF never shows the AI estimate or the talk questions, because teachers send that PDF to students.
+
 * `summary`: one Hebrew sentence with the conclusion.
 * `human_signs` and `ai_signs`: 2-5 concrete items each, with the question and part ("שאלה 2א: ...").
 * `questions`: for a score above 40, 4-6 questions for a short spoken talk with the student, about the

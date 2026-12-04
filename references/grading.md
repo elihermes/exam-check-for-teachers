@@ -40,6 +40,9 @@ Every grade depends on the key, so an error there repeats for every student.
   combination (a = g − qE/m instead of starting from ΣF = ma). Reading a slope
   off a graph is not a formula and is not penalized. When the bundled sheet was used (files.json
   `formulas.bundled`), say so in `flags`.
+* Reading a student's graph: phone photos are often skewed, so the student's axes lean. Read a point against
+  the student's own ticks, along a line parallel to the student's y-axis, not straight down the image. Before
+  marking a value as wrong (a corner at 1.6 s instead of 2 s), check it this way; when in doubt, leave it unmarked.
 * g: note every part where the student substituted 9.8 (or another value) instead of the class's 10. A later part
   that only reuses a result computed with 9.8 is an error carried forward, not a new 9.8 deduction.
 
@@ -71,7 +74,10 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
 | Error carried forward from an earlier part | only where it was made |
 | Correct final answer with no work or calculation | half of the part |
 | Wrong sign or direction when the question asks for it | 1-2 points |
-| Right idea, wrong formula or a misread given value | half to three quarters of the part |
+| Right idea, wrong formula or a misread given value | up to half of the part |
+| Close to the answer: a correct intermediate result, then one wrong step | up to half of the part |
+| Sketch with the right overall picture but wrong details | per wrong feature; keep the points for what is right |
+| Partial explanation (some reasoning, not all that was asked) | a quarter of the part, not the "missing explanation" half |
 | Part of the request not answered (the direction, the time) | that request's share of the part |
 | A choice (multiple choice, true/false) without the explanation asked for | up to half of the part |
 | Wrong answer, no relevant work | the whole part |
@@ -79,6 +85,15 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
 
 * Error carried forward (טעות נגררת): unless the teacher chose otherwise, a wrong value from an earlier part used
   correctly later is penalized only once, where it was made. Check the later part with the student's own value.
+* One misunderstanding, one deduction. The same mistake in one answer is deducted once, at the larger of the
+  amounts, not once per graph, sub-part or rule it touches: straight lines instead of parabolas in two curves of one
+  sketch, a wrong number that also has no stated source, a missing displacement in (1) and the path used in (2).
+  Two rules that hit the same line (an arithmetic slip and "did not start from the formula") count as one.
+* Close to the answer keeps credit. When the student's work is right up to one step (the average velocity computed
+  correctly and then taken as the final velocity), or a sketch shows the right overall picture, deduct for the step
+  or the features that are wrong and keep the rest. Do not take the whole part unless nothing relevant is right.
+* Before writing the totals, read each student's deductions once more as the student will: if two deductions
+  describe one mistake, merge them; if a part lost everything but had a correct step, give that step its points.
 * A different correct method gets full credit.
 * Multiple-choice and true/false with a required explanation: the choice alone is worth at most half.
 * "Choose N of M": count `extra_questions` as the teacher chose: `best` (default) or `first` (in the order
@@ -98,7 +113,22 @@ Good: "חסר נימוק לפוטנציאל במוליך", "טעות חישוב 
 
 Avoid: "שגוי" (too short), whole sentences, English, the student's name.
 
-## 5. Many students: one grader subagent per student
+## 5. What the student reads: strengths and what to work on
+
+The marked PDF goes to the student, so it explains as well as grades. For every student write, in Hebrew:
+
+* `strengths`: 2-4 concrete things done well, each with the question ("כל חישוב התחיל מנוסחה מהדף, עם יחידות
+  (1ב, 2א)", "בשאלה 3ה חישבת את הגובה מנקודת השיא, מהלך חכם"). Look for them on purpose: correct method, clear
+  explanations in words, consistent use of the student's own earlier results, a smart shortcut, neat graphs.
+* `to_improve`: 2-4 concepts behind the main mistakes, each with a one-line explanation of the right idea and the
+  right value ("מרחק מרבי בין שני גופים: המרחק מפסיק לגדול כשהמהירויות שוות, כאן ב-t = 4 s").
+
+Write to the student in the past tense, which reads the same for a boy and a girl ("חישבת", "הסברת", "היית"), or in
+impersonal form ("כדאי לחזור על"). No imperatives (they are gendered), no blame, no AI talk. Keep formulas out of this text
+where words do the job ("לפי משפט פיתגורס משני הרכיבים"): a root or a sum of terms can come out in the wrong order
+in Hebrew text. Short values with units ("t = 4 s", "24 m/s") are fine.
+
+## 6. Many students: one grader subagent per student
 
 Up to 3 students: grade them yourself. More: run one subagent per student, about 5 at a time in the background,
 then validate and spot-check. Prompt template:
@@ -115,6 +145,7 @@ Read <skill>/references/grading.md, <skill>/references/marking.md, <skill>/refer
 Write <folder>/בדיקה/נתונים/<id>.json in the schema, then run
   python3 <skill>/scripts/annotate.py "<folder>" <id> --check
 and fix every ERROR. Do not write the PDF. Do not open other students' files. Reasons in Hebrew, 4-5 words.
+Write strengths and to_improve for the student (grading.md section 5).
 Report back: the student's name, total, ai score, and any deduction you were unsure about.
 ```
 

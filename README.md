@@ -53,9 +53,9 @@
 
 | קובץ | מה יש בו |
 |---|---|
-| 📝 `<שם התלמיד> - בדוק.pdf` | דף ציון (ציון 0-100, ניקוד לכל סעיף, כל הורדה וסיבתה), ואחריו דפי התלמיד עצמם: כל טעות מוקפת באדום, ולידה הנקודות שירדו וסיבה של 4-5 מילים |
-| 🤖 חשד לשימוש ב-AI | לכל תלמיד ציון 0-100 (100 = כמעט בוודאות נפתר עם בינה מלאכותית), עם הסימנים לכאן ולכאן, ובחשד גבוה גם שאלות לשיחה קצרה עם התלמיד |
-| 📊 `סיכום ציונים.pdf` | ממוצע, חציון, התפלגות, טבלת ציונים, הטעויות הנפוצות בכיתה, ותלמידים עם חשד ל-AI |
+| 📝 `<שם התלמיד> - בדוק.pdf` | דף ציון (ציון 0-100, ניקוד לכל סעיף, כל הורדה וסיבתה), "מה עשית טוב" ו"על מה כדאי לעבוד" עם הסבר קצר לכל מושג, ואחריו דפי התלמיד עצמם: כל טעות מוקפת באדום, ולידה הנקודות שירדו וסיבה של 4-5 מילים. אפשר לשלוח אותו לתלמיד: אין בו את החשד ל-AI ואת ההערות למורה |
+| 🤖 חשד לשימוש ב-AI | לכל תלמיד ציון 0-100 (100 = כמעט בוודאות נפתר עם בינה מלאכותית), עם הסימנים לכאן ולכאן, ובחשד גבוה גם שאלות לשיחה קצרה עם התלמיד. מופיע רק בסיכום של המורה |
+| 📊 `סיכום ציונים.pdf` | למורה בלבד: ממוצע, חציון, התפלגות, טבלת ציונים, הטעויות הנפוצות בכיתה, וכרטיס לכל תלמיד עם החשד ל-AI, השאלות לשיחה והנקודות לבדיקת המורה |
 | 📋 `סיכום ציונים.csv` | אותה טבלה לאקסל או לגיליון הציונים |
 | ✅ `מחוון.pdf` | המחוון שלפיו נבדק המבחן, עם הניקוד לכל סעיף וכללי ההורדה שבחרתם |
 
@@ -93,7 +93,11 @@
 | טעות נגררת (שימוש נכון בתוצאה שגויה מסעיף קודם) | רק במקום שבו נעשתה |
 | תשובה סופית נכונה בלי דרך או חישוב | חצי מהסעיף |
 | סימן או כיוון שגויים כשהשאלה מבקשת אותם | 1-2 נקודות |
-| נוסחה לא מתאימה, או נתון שנקרא לא נכון | חצי עד שלושה רבעים מהסעיף |
+| נוסחה לא מתאימה, או נתון שנקרא לא נכון | עד חצי מהסעיף |
+| קרוב לתשובה: תוצאת ביניים נכונה ואז צעד אחד שגוי | עד חצי מהסעיף |
+| סקיצה עם תמונה כללית נכונה ופרטים שגויים | לפי כל פרט שגוי, והנכון נשאר |
+| נימוק חלקי | רבע מהסעיף |
+| אותה טעות שחוזרת באותה תשובה (בשני גרפים, בשני כללים, בסעיף (1) ובסעיף (2)) | פעם אחת בלבד |
 | חלק מהבקשה חסר (כיוון, זמן) | החלק היחסי של אותה בקשה |
 | בחירה (אמריקאית, נכון/לא נכון) בלי הנימוק שהתבקש | עד חצי מהסעיף |
 | תשובה שגויה בלי עבודה רלוונטית | כל הסעיף |
@@ -221,7 +225,8 @@ folder. The skill builds an answer key and verifies it (every number recomputed 
 solve), grades each student by the exam's points with consistent deductions and error-carried-forward, circles
 every error on the student's own page with the points and a 4-5 word Hebrew reason, and estimates for each student
 how likely the exam was solved with an AI model (0-100, with the evidence and questions for a short talk). It
-writes a marked PDF per student and a class summary (PDF and CSV). Student work never leaves the teacher's machine.
+writes a marked PDF per student that can be sent to the student, and a teacher-only class summary (PDF and CSV)
+that holds every student's AI estimate and the points to check. Student work never leaves the teacher's machine.
 Install it inside a project with
 `git clone https://github.com/roeea2/exam-check-for-teachers.git .claude/skills/exam-check-for-teachers`.
 

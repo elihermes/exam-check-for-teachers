@@ -1,12 +1,13 @@
 ---
 name: exam-check-for-teachers
-description: Grades students' handwritten physics exams from scans or phone photos, in Hebrew. The teacher puts one exam and many students' solutions in a folder; the skill builds and verifies an answer key, grades every student 0-100 by the exam's points, circles each error on the student's own page with the points taken off and a 4-5 word Hebrew reason, estimates for each student how likely the exam was solved with an AI model (0-100, 100 = AI for sure) with the evidence, and writes a marked PDF per student plus a class summary (PDF and Excel CSV). Use it whenever a teacher asks to check, grade or mark exams or quizzes (לבדוק מבחנים, בדיקת מבחן, לתת ציון, לסמן טעויות, מחוון, בוחן, מחברות בחינה), to grade scanned or photographed student work, or to check whether a student used AI or ChatGPT on a test, even if they do not mention a folder.
+description: Grades students' handwritten physics exams from scans or phone photos, in Hebrew. The teacher puts one exam and many students' solutions in a folder; the skill builds and verifies an answer key, grades every student 0-100 by the exam's points, circles each error on the student's own page with the points taken off and a 4-5 word Hebrew reason, estimates for each student how likely the exam was solved with an AI model (0-100, 100 = AI for sure) with the evidence, and writes a marked PDF per student that can be sent to the student (no AI estimate or teacher notes in it) plus a teacher-only class summary (PDF and Excel CSV) with each student's AI estimate and the points to check. Use it whenever a teacher asks to check, grade or mark exams or quizzes (לבדוק מבחנים, בדיקת מבחן, לתת ציון, לסמן טעויות, מחוון, בוחן, מחברות בחינה), to grade scanned or photographed student work, or to check whether a student used AI or ChatGPT on a test, even if they do not mention a folder.
 ---
 
 # Exam check for teachers
 
 Grade a class set of exams the way a careful teacher would: a verified key first, the same deduction for the same
-mistake in every paper, every deduction visible on the student's page with a short reason, and an honest,
+mistake in every paper, never twice for one mistake, partial credit for work that came close, every deduction
+visible on the student's page with a short reason, what the student did well and what to work on, and an honest,
 evidence-based estimate of AI use. Everything the teacher sees is in Hebrew.
 
 Requirements: Python 3.10+, Google Chrome or Chromium, poppler (`pdftoppm`, `pdftotext`, `pdfinfo`). Photos in
@@ -15,6 +16,10 @@ Building PDFs loads the Heebo font from Google Fonts.
 
 Student work is private and belongs to minors: keep every file inside the teacher's workspace, never upload pages
 or names anywhere, and if the workspace is a git repository make sure the exam folder is in its .gitignore.
+
+Two audiences, two kinds of file. The marked PDF (`<name> - בדוק.pdf`) goes to the student: score, deductions and
+the circled pages only. The AI estimate, the talk questions and the `flags` (לבדיקת המורה) are for the teacher and
+appear only in the class summary (`סיכום ציונים.pdf`), one card per student. Never put them back in the student's PDF.
 
 ## The folder
 
@@ -114,14 +119,19 @@ key, show a short Hebrew table of the answers and wait.
 
 ## 4. Grade every student
 
-For each student (yourself for up to 3, otherwise one grader subagent per student, `references/grading.md` section 5):
+For each student (yourself for up to 3, otherwise one grader subagent per student, `references/grading.md` section 6):
 1. Read every page; name, class, answered questions; ignore existing teacher marks.
 2. Grade each part against the key and the policy: partial credit, error carried forward counted once, the same
    mistake gets the same deduction (`common_deductions`). Reasons: Hebrew, 4-5 words.
+   One misunderstanding gets one deduction in an answer (not one per graph, sub-part or rule), and work that came
+   close to the answer keeps partial credit: never take a whole part when a step in it is right
+   (`references/grading.md` section 3).
 3. Locate every deduction on the locator grid (`references/marking.md`) and write the box.
 4. Estimate the AI likelihood with the evidence (`references/ai-detection.md`); for a score above 40 add questions
-   for a short talk with the student.
-5. Write `נתונים/<id>.json` and run `python3 scripts/annotate.py "<exam folder>" <id> --check` until it passes.
+   for a short talk with the student. These and `flags` go to the teacher's summary only, never to the student.
+5. Write what the student reads: `strengths` (what was done well) and `to_improve` (the concepts behind the
+   main mistakes, each explained in one line), in Hebrew to the student (`references/grading.md` section 5).
+6. Write `נתונים/<id>.json` and run `python3 scripts/annotate.py "<exam folder>" <id> --check` until it passes.
 
 Then compare the class: the same part across students (consistent points), and unusual shared mistakes or wording
 (`similar_to`).
@@ -129,8 +139,8 @@ Then compare the class: the same part across students (consistent points), and u
 ## 5. Build the reports and look at them
 
 ```
-python3 scripts/annotate.py "<exam folder>" --all          # בדיקה/<name> - בדוק.pdf for every student
-python3 scripts/report.py "<exam folder>" summary          # בדיקה/סיכום ציונים.pdf + סיכום ציונים.csv
+python3 scripts/annotate.py "<exam folder>" --all          # בדיקה/<name> - בדוק.pdf for every student (to send to them)
+python3 scripts/report.py "<exam folder>" summary          # בדיקה/סיכום ציונים.pdf (teacher only) + סיכום ציונים.csv
 ```
 
 Render the marked pages (`references/marking.md`, "Check the result") and look at every page with marks for at
@@ -143,7 +153,8 @@ least the first two students and a sample of the rest. Fix boxes and labels, reb
 * Students with AI suspicion above 40: the main evidence, and that it is an estimate to check in a short talk,
   not proof.
 * Anything for the teacher to check (unreadable lines, missing pages, a key value they gave that looks wrong).
-* Links to `בדיקה/סיכום ציונים.pdf`, the CSV, the key and the marked PDFs.
+* Links to `בדיקה/סיכום ציונים.pdf` (teacher only: the AI estimate and points to check for every student), the
+  CSV, the key and the marked PDFs (ready to send to the students).
 
 If the teacher disagrees with a deduction, change that student's JSON (and `common_deductions` if it applies to
 everyone), rerun `annotate.py` for the affected students and `report.py summary`.
@@ -153,8 +164,10 @@ everyone), rerun `annotate.py` for the affected students and `report.py summary`
 * `scripts/find_exam.py`: find the exam, the formula sheet, the key and each student's files; `--create` opens a new
   exam folder (with `פתרונות/`) for the teacher to fill.
 * `scripts/prepare_pages.py`: page images (any scan size, photos, HEIC, Word) and percent locator grids.
-* `scripts/annotate.py`: validate a grading JSON and build the marked PDF (cover page, circled errors, talk questions).
-* `scripts/report.py`: class summary PDF and CSV, and the key as a PDF.
+* `scripts/annotate.py`: validate a grading JSON and build the marked PDF for the student (cover page with the
+  score and deductions, circled errors; no AI estimate, flags or talk questions).
+* `scripts/report.py`: the teacher's class summary PDF and CSV (with a card per student: AI estimate, evidence,
+  talk questions, points to check), and the key as a PDF.
 * `scripts/common.py`: folders, Chrome printing, poppler rendering, formulas kept left-to-right in Hebrew.
 * `assets/physics-formula-sheet-2027.pdf`: the Ministry of Education physics formula sheet, the default sheet.
 * `references/grading.md` (key, points, reasons, grader subagents), `references/marking.md` (boxes and checking),
