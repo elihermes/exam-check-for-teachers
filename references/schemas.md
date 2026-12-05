@@ -131,6 +131,10 @@ Rules `annotate.py` enforces:
   optional above it. They print in the summary card and in the follow-up sheet (`report.py followup`); a solution
   line that starts with `f:` is printed as a left-to-right formula line.
 
+In `notes`, `kind: "reply"` is the teacher's personal answer to something the student wrote to the teacher (for example
+a note at the end of the exam): `text` in the teacher's own words, printed in green at `box` on that page, next to the
+student's note. Write it only when the teacher asks, with the teacher's exact wording.
+
 Mark kinds: `deduct` (red circle and label with the points and the reason), `ok` (green check at the right edge
 of the box, optional), `note` (blue dashed box with `text`, no points). A deduction without a box (for a part the
 student skipped and no natural place on the page) appears on the cover page only. `label_at: [x, y]` puts the

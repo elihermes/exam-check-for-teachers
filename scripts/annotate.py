@@ -156,6 +156,8 @@ td.red { color: #c62828; }
       max-width: 50%; line-height: 1.25; }
 .lb .p { direction: ltr; unicode-bidi: isolate; font-weight: 800; margin-left: 1.2mm; }
 .lb.blue { color: #0d47a1; border-color: #1565c0; }
+.rp { position: absolute; direction: rtl; font: 700 12.5pt Heebo, Arial, sans-serif; color: #1b8a3a; line-height: 1.35;
+      background: rgba(232, 248, 236, .93); border: 2px solid #34b45a; border-radius: 3mm; padding: 1.2mm 2.5mm; }
 .ok { position: absolute; color: #2e7d32; font: 800 20pt Heebo, Arial, sans-serif; line-height: 1; transform: translate(-50%, -50%); }
 .stamp { position: absolute; left: 1.5%; top: 1%; width: 17mm; height: 17mm; border-radius: 50%; border: 2.6px solid #c62828;
          color: #c62828; background: rgba(255,255,255,.9); font: 800 15pt Heebo, Arial, sans-serif; display: flex;
@@ -204,6 +206,9 @@ def page_overlay(st, page_no):
             x, y, w, h = n["box"]
             if n.get("kind") == "ok":
                 items.append(f'<div class="ok" style="left:{x + w:.2f}%;top:{y + h / 2:.2f}%">✓</div>')
+            elif n.get("kind") == "reply":       # the teacher's personal answer to a note the student wrote
+                items.append(f'<div class="rp" style="left:{x}%;top:{y}%;width:{w}%;min-height:{h}%">'
+                             f'{bidi(n.get("text", ""))}</div>')
             else:
                 items.append(f'<div class="nt" style="left:{x}%;top:{y}%;width:{w}%;height:{h}%"></div>')
                 items.append(f'<div class="lb blue" style="{label_css(n["box"], n.get("label_at"))}">{bidi(n.get("text", ""))}</div>')
