@@ -68,6 +68,8 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
 | The explanation asked for ("נמקו", "הסבירו") is missing | half of the part |
 | Arithmetic slip, method correct | 1 point |
 | Missing or wrong units in the final answer | 0.5 point |
+| Final answer written as a fraction (1/15000) instead of a number (6.7·10⁻⁵); a constant such as 15π is fine, and so is a fraction when the question asks for a ratio (R_B/R_A = 3/1) | 10% of the part |
+| Slope computed from two points too close together on the line | 10% of the part |
 | Did not start from the formula as printed on the formula sheet | 1 point per part |
 | Used g = 9.8 instead of 10 (the formula sheet's value) | 1 point in each part where 9.8 was substituted |
 | A number or step without saying where it came from | 1 point |
