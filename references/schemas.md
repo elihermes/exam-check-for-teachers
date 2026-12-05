@@ -5,7 +5,8 @@ All files live in `<exam folder>/בדיקה/נתונים/`. Write them with `ens
 
 ## files.json and pages.json (written by the scripts)
 
-`find_exam.py` writes `files.json`: `exam.files`, `exam.text_layer`, `key.files`, `formulas.files` (the formula
+`find_exam.py` writes `files.json` (rerunning it keeps every student's id: matched by label or files, new students get
+the next free number, a removed student's id is not reused): `exam.files`, `exam.text_layer`, `key.files`, `formulas.files` (the formula
 sheet, a file or a folder with "נוסחאות" or "נוסחאון" in its name; `formulas.bundled` is true when the folder had
 none and the skill's own Ministry of Education sheet is used), and `students`, each with
 `id` (s01, s02 ...), `name` (empty when the file name is generic, then read it from the first page), `label`

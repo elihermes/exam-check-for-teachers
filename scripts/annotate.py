@@ -99,6 +99,18 @@ def validate(st, n_pages, exercises_below=60):
     elif float(total or 0) < exercises_below and not (st.get("followup") or {}).get("exercises"):
         warn.append(f"followup.exercises: the grade is under {exercises_below}, so write one exercise per to_improve item "
                     "with a full solution (references/grading.md section 5)")
+    # After a grade changes, the follow-up plan must follow it: a retried part needs lost points, and it returns
+    # a third of them unless the teacher chose otherwise.
+    lost = {f"{q.get('q')}{p.get('part', '')}": float(p.get("max", 0)) - float(p.get("score", 0))
+            for q in qs for p in q.get("parts", [])}
+    for it in ((st.get("followup") or {}).get("retry") or {}).get("items", []):
+        tag = str(it.get("part", "")).replace(" ", "")
+        if tag in lost:
+            if lost[tag] <= TOL:
+                warn.append(f"followup.retry: part {tag} lost no points, remove it from the correction quiz")
+            elif float(it.get("points", 0)) > lost[tag] / 3 + 0.02:
+                warn.append(f"followup.retry: part {tag} returns {fmt(it.get('points'))}, more than a third of the "
+                            f"{fmt(lost[tag])} lost (fine only if the teacher chose so)")
     ai = st.get("ai") or {}
     if not isinstance(ai.get("score"), (int, float)) or not 0 <= ai["score"] <= 100:
         err.append("ai.score must be a number 0..100")

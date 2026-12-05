@@ -40,6 +40,30 @@ document properties (Author "RoeeAI - רועי איזמן"). `common.py` adds bo
 
 Student files lying next to the exam also work. All output goes to `<exam folder>/בדיקה/`.
 
+### An exam with two columns (טור א, טור ב)
+
+One exam folder, one sub-folder per column. Each column folder is a complete exam folder as above and is graded
+on its own (its own key and grading files); the summaries of the whole exam go in the exam folder itself:
+
+```
+<exam folder>/
+├── טור א/      מבחן.pdf, מחוון.pdf, פתרונות/, בדיקה/   (graded like a single exam)
+├── טור ב/      מבחן.pdf, מחוון.pdf, פתרונות/, בדיקה/
+└── בדיקה/      the whole exam: ציונים למשוב.csv, סיכום המבחן.pdf, סיכום המבחן.csv   (combine.py)
+```
+
+* Create it with `python3 scripts/find_exam.py "<exam folder>" --create --columns 2`.
+* Run every step of this skill on a column folder, never on the exam folder (find_exam.py on the exam folder only
+  lists the columns).
+* Ask the grading questions (rounds 1-3) once, for the first column graded. For the next column copy key.json
+  `policy` from the first and ask only what is new for it (its points per part, "choose N of M"). Grade the same
+  kind of mistake the same way in both columns.
+* After any column changes (graded, a grade corrected, a sentence changed), run
+  `python3 scripts/combine.py "<exam folder>"`. `ציונים למשוב.csv` is the one table for the gradebook: name,
+  column, score and summary sentence for every student of both columns.
+* A student whose scan is in one column but whose exam says the other column (the header says "טור ב"): tell the
+  teacher, move the file only with the teacher's OK.
+
 ## 1. Ask first: the files, then how to grade
 
 Ask in three AskUserQuestion calls, in Hebrew, before you read any student's work. Skip only what the teacher
@@ -58,7 +82,8 @@ Round 1:
 
 Then get the files in place (answer to question 1):
 * "תפתח לי תיקייה": pick a short Hebrew name from the request (subject and class), run
-  `python3 scripts/find_exam.py "<workspace>/בדיקת מבחנים/<name>" --create`, and write to the teacher:
+  `python3 scripts/find_exam.py "<workspace>/בדיקת מבחנים/<name>" --create` (add `--columns 2` when the exam has
+  two columns, and tell the teacher what goes in each column folder), and write to the teacher:
   "פתחתי תיקייה: <the full path>. שימו בה את המבחן או הבוחן ואת דף הנוסחאות (קובץ או תיקייה שיש
   בשמם "נוסחאות" או "נוסחאון"), ובתת-התיקייה פתרונות את המבחנים הסרוקים: קובץ PDF לכל תלמיד, או תיקייה עם הצילומים שלו בשם
   התלמיד. כתבו לי כשסיימתם." Wait for the answer.
@@ -178,9 +203,36 @@ the final grades, and when a grade changes later, update that student's sentence
   CSV, the key and the marked PDFs (ready to send to the students).
 * The summary sentences: a short table of student, score and sentence, and a link to `בדיקה/משפטי סיכום.csv`.
 
-If the teacher disagrees with a deduction, change that student's JSON (and `common_deductions` if it applies to
-everyone), rerun `annotate.py` for the affected students and `report.py summary`, and update that student's
-summary sentence (`messages.py`).
+### When the teacher changes a grade: fix every place it shows
+
+A deduction is never only a number on one part. When the teacher changes, adds or cancels one, change it for the
+student(s) named (everyone only if the teacher says so: then also the key's `common_deductions` and every student
+with that mistake), and in each affected student's JSON go through all of it:
+
+1. The mark itself: points, reason (4-5 words that still describe it), box; the part, question and `total`.
+2. `to_improve` and `strengths`: remove an item about a mistake that no longer counts, reword one that changed,
+   add one for a new deduction. Keep 2-4 items.
+3. `flags`: remove or rewrite notes about this part (a note that a deduction is borderline, a units check, a note
+   that quotes the old points).
+4. `ai`: a `summary`, `human_signs` or `ai_signs` line that cites this mistake ("two unit errors" when one is left).
+5. `followup`: the talk (`intro`, `questions`), the correction quiz (drop a part that lost nothing, recompute
+   points as a third of the new loss), `practice`, `check`, and `exercises` (required under 60, see grading.md).
+6. The summary sentence in `messages.json`: the new score, and a message that still fits.
+
+Then rebuild everything that shows it: `annotate.py <id> --check` (it warns about a correction quiz that no
+longer matches the points lost), `annotate.py <id>`, `report.py summary`, `messages.py`, `report.py followup <id>`
+if that sheet was made, and `report.py key` if the key changed. Before answering, search the student's JSON and
+sentence for the old score and for every mention of the changed part, and tell the teacher in one line what else
+changed besides the part itself (for example "and the sentence and the correction quiz").
+
+In an exam with columns, rerun `combine.py` on the exam folder after every change in a column.
+
+### Students added later
+
+Run `find_exam.py` and `prepare_pages.py --only <new ids>` again. Ids are stable: a student keeps the id of the
+earlier run (matched by file or folder name), new students get the next free numbers, and a removed student's id
+is not reused. Grade only the new ids unless the teacher asks otherwise, then rerun `report.py summary` and
+`messages.py`.
 
 When the teacher wants to sit with a student, add `exercises` to that student's `followup` (one short exercise per
 item of `to_improve`, with new numbers and a full solution) and run `report.py "<exam folder>" followup <id>`. The
@@ -190,12 +242,14 @@ exercises, what to find out, and the solutions on the last page.
 ## Files in this skill
 
 * `scripts/find_exam.py`: find the exam, the formula sheet, the key and each student's files; `--create` opens a new
-  exam folder (with `פתרונות/`) for the teacher to fill.
+  exam folder (with `פתרונות/`) for the teacher to fill. Student ids stay the same across runs (`files.json`).
 * `scripts/prepare_pages.py`: page images (any scan size, photos, HEIC, Word) and percent locator grids.
 * `scripts/annotate.py`: validate a grading JSON and build the marked PDF for the student (cover page with the
   score and deductions, circled errors; no AI estimate, flags or talk questions).
 * `scripts/report.py`: the follow-up sheet per student (`followup`), the teacher's class summary PDF and CSV (with a card per student: AI estimate, evidence,
   talk questions, points to check), and the key as a PDF.
+* `scripts/combine.py`: the whole exam over its columns (טור א, טור ב): `ציונים למשוב.csv` (name, column, score,
+  sentence) and the teacher's `סיכום המבחן.pdf` / `.csv` in the exam folder's `בדיקה/`; reads, never changes, the columns.
 * `scripts/messages.py`: the summary sentence per student (`נתונים/messages.json` → `משפטי סיכום.csv` and `.txt`),
   checked for length (80) and that the score appears; touches nothing else.
 * `scripts/common.py`: folders, Chrome printing, poppler rendering, formulas kept left-to-right in Hebrew.

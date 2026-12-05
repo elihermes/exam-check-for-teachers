@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DOC_EXT, IMAGE_EXT, OUT_DIR, data_dir, save_json  # noqa: E402
+from common import DOC_EXT, IMAGE_EXT, OUT_DIR, data_dir, load_json, save_json  # noqa: E402
 
 FORMULA_RX = re.compile(r"נוסחא|נוסחאות|נוסחאון|נוסחות|formula", re.I)
 KEY_DIR_RX = re.compile(r"מחוון|answer[\s_-]*key|rubric", re.I)    # stricter than KEY_RX: "solutions" is students
@@ -36,6 +36,8 @@ GENERIC_RX = re.compile(r"^(?:img|dsc|pxl|dcim|whatsapp|photo|image|screenshot|c
 CAMERA_RX = re.compile(r"^(?:img|dsc|pxl|dcim|whatsapp|photo|image|screenshot)[\s_\-]", re.I)
 PAGE_SUFFIX_RX = re.compile(r"(?:[\s_\-]+(?:עמוד|עמ'?|page|p)?[\s_\-]*|(?:עמוד|page)\s*)\d{1,2}$", re.I)
 SKIP_DIRS = {OUT_DIR, "מקור", "__pycache__"}
+COLUMN_RX = re.compile(r"^(?:טור|גרסה|נוסח|column|version)\b", re.I)   # one exam, several columns
+COLUMN_LETTERS = "אבגדהוזחטי"
 BUNDLED_SHEET = Path(__file__).resolve().parent.parent / "assets" / "physics-formula-sheet-2027.pdf"
 
 
@@ -102,6 +104,8 @@ def main():
     ap.add_argument("--key", action="append", help="the teacher's answer key file(s)")
     ap.add_argument("--formulas", action="append", help="the formula sheet file(s)")
     ap.add_argument("--create", action="store_true", help="create the folder layout for the teacher and stop")
+    ap.add_argument("--columns", type=int, default=1,
+                    help="with --create: an exam with several columns (טור א, טור ב ...), one sub-folder each")
     a = ap.parse_args()
     if not a.folder.strip():
         raise SystemExit("give the exam folder path")
@@ -109,13 +113,23 @@ def main():
     if a.create:
         if (Path(__file__).resolve().parent.parent) in [folder, *folder.parents]:
             raise SystemExit("refusing to create an exam folder inside the skill itself")
-        (folder / "פתרונות").mkdir(parents=True, exist_ok=True)
+        targets = [folder / f"טור {COLUMN_LETTERS[i]}" for i in range(a.columns)] if a.columns > 1 else [folder]
+        for t in targets:
+            (t / "פתרונות").mkdir(parents=True, exist_ok=True)
         print(f"created {folder}")
-        print(f"  put the exam or quiz and the formula sheet in: {folder}")
-        print(f"  put the students' scans (one PDF or one folder of photos each) in: {folder / 'פתרונות'}")
+        for t in targets:
+            print(f"  put the exam or quiz, its key and the formula sheet in: {t}")
+            print(f"  put the students' scans (one PDF or one folder of photos each) in: {t / 'פתרונות'}")
         return
     if not folder.is_dir():
         raise SystemExit(f"not a folder: {folder}")
+    cols = sorted(d for d in folder.iterdir() if d.is_dir() and COLUMN_RX.search(d.name))
+    if cols and not any(is_doc(p) and EXAM_RX.search(p.stem) for p in folder.iterdir()):
+        print(f"exam with {len(cols)} columns: run this script (and the rest) on each column folder:")
+        for c in cols:
+            print(f"  {c}")
+        print("then combine.py on the exam folder for the whole-exam summary.")
+        return
     warnings = []
     top_docs = sorted([p for p in folder.iterdir() if is_doc(p)], key=natural_key)
     subdirs = sorted([p for p in folder.iterdir() if p.is_dir() and not p.name.startswith(".")
@@ -168,6 +182,8 @@ def main():
         elif files:
             students.append(student(d.name, [f for f in d.rglob("*") if is_doc(f)], warnings))
 
+    ids = stable_ids(folder, students, warnings)
+
     bundled = False
     if not formulas and BUNDLED_SHEET.exists():
         formulas, bundled = [BUNDLED_SHEET], True             # the Ministry of Education sheet that ships with the skill
@@ -178,8 +194,9 @@ def main():
         "key": {"files": [rel(p) for p in key]},
         "formulas": {"files": [rel(p) for p in formulas], "text_layer": bool(formulas) and has_text_layer(formulas[0]),
                      "bundled": bundled},
-        "students": [{"id": f"s{i:02d}", "name": s["name"], "label": s["label"], "name_from_page": s["name_from_page"],
-                      "files": [rel(f) for f in s["files"]]} for i, s in enumerate(students, 1)],
+        "students": sorted(({"id": sid, "name": s["name"], "label": s["label"], "name_from_page": s["name_from_page"],
+                             "files": [rel(f) for f in s["files"]]} for sid, s in zip(ids, students)),
+                           key=lambda s: s["id"]),
         "warnings": warnings,
     }
     save_json(data_dir(folder) / "files.json", result)
@@ -199,6 +216,45 @@ def main():
     for w in warnings:
         print("WARNING:", w)
     print(f"wrote {data_dir(folder) / 'files.json'}")
+
+
+def stable_ids(folder, students, warnings):
+    """Keep every student's id across runs, so adding files later never renumbers graded students.
+
+    A student found in the previous files.json (same label, i.e. the same file or folder name, or else the same
+    files) keeps its id. New students get the next free numbers after the highest id ever used; an id whose
+    student disappeared is not reused, because its grading file (נתונים/<id>.json) may still exist.
+    """
+    prev_path = data_dir(folder) / "files.json"
+    prev = []
+    if prev_path.exists():
+        try:
+            prev = load_json(prev_path).get("students", [])
+        except (ValueError, OSError):
+            prev = []
+    used = {s["id"] for s in prev}
+    used |= {p.stem for p in data_dir(folder).glob("s[0-9]*.json")}
+    by_label = {s["label"]: s["id"] for s in prev}
+    by_files = {tuple(sorted(s.get("files", []))): s["id"] for s in prev}
+    rel = lambda p: str(Path(p).resolve().relative_to(folder)) if Path(p).resolve().is_relative_to(folder) else str(p)
+    ids, taken = [], set()
+    for s in students:
+        sid = by_label.get(s["label"]) or by_files.get(tuple(sorted(rel(f) for f in s["files"])))
+        if sid in taken:
+            sid = None
+        ids.append(sid)
+        if sid:
+            taken.add(sid)
+    nxt = max([int(i[1:]) for i in used if i[1:].isdigit()] + [0]) + 1
+    for i, sid in enumerate(ids):
+        if sid is None:
+            ids[i] = f"s{nxt:02d}"
+            nxt += 1
+    gone = sorted(set(by_label.values()) - set(ids))
+    if gone:
+        names = ", ".join(f"{s['id']} ({s['label']})" for s in prev if s["id"] in gone)
+        warnings.append(f"No longer in the folder: {names}. Their ids are kept free and not reused.")
+    return ids
 
 
 def students_in_list(files, warnings):
