@@ -129,6 +129,9 @@ python3 scripts/find_exam.py "<exam folder>"        # exam, formula sheet, key, 
 python3 scripts/prepare_pages.py "<exam folder>"    # page images + locator grids (in the background for big classes)
 ```
 
+If find_exam.py warns about invisible direction marks in file names, ask the teacher and rerun it with
+`--fix-names` (it renames the files; ids stay the same).
+
 Tell the teacher in one or two Hebrew lines what was found: the exam, the formula sheet, the key, how many
 students. Ask for anything missing before going on:
 * no exam: which file it is (rerun with `--exam FILE`);

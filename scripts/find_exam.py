@@ -68,8 +68,12 @@ def group_images(images):
     return groups
 
 
+BIDI_MARKS_RX = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]")   # invisible marks some apps add
+
+
 def student(name, files, warnings):
     files = sorted(files, key=natural_key)
+    name = BIDI_MARKS_RX.sub("", name).strip()
     generic = bool(GENERIC_RX.match(name)) or not name.strip()
     return {"name": "" if generic else name, "label": name, "files": files, "name_from_page": generic}
 
@@ -104,6 +108,8 @@ def main():
     ap.add_argument("--key", action="append", help="the teacher's answer key file(s)")
     ap.add_argument("--formulas", action="append", help="the formula sheet file(s)")
     ap.add_argument("--create", action="store_true", help="create the folder layout for the teacher and stop")
+    ap.add_argument("--fix-names", action="store_true",
+                    help="rename student files and folders to drop invisible direction marks (with the teacher's OK)")
     ap.add_argument("--columns", type=int, default=1,
                     help="with --create: an exam with several columns (טור א, טור ב ...), one sub-folder each")
     a = ap.parse_args()
@@ -123,6 +129,14 @@ def main():
         return
     if not folder.is_dir():
         raise SystemExit(f"not a folder: {folder}")
+    marked = [p for p in folder.rglob("*") if BIDI_MARKS_RX.search(p.name) and OUT_DIR not in p.parts]
+    if marked and a.fix_names:
+        for p in sorted(marked, key=lambda p: len(p.parts), reverse=True):
+            clean = p.with_name(BIDI_MARKS_RX.sub("", p.name))
+            if not clean.exists():
+                p.rename(clean)
+                print(f"renamed: {p.name!r} -> {clean.name}")
+        marked = []
     cols = sorted(d for d in folder.iterdir() if d.is_dir() and COLUMN_RX.search(d.name))
     if cols and not any(is_doc(p) and EXAM_RX.search(p.stem) for p in folder.iterdir()):
         print(f"exam with {len(cols)} columns: run this script (and the rest) on each column folder:")
@@ -182,6 +196,9 @@ def main():
         elif files:
             students.append(student(d.name, [f for f in d.rglob("*") if is_doc(f)], warnings))
 
+    if marked:
+        warnings.append(f"{len(marked)} file or folder names start with an invisible direction mark (copied from a chat "
+                        "app). Ask the teacher, then rerun with --fix-names to rename them.")
     ids = stable_ids(folder, students, warnings)
 
     bundled = False
