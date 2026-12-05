@@ -136,3 +136,14 @@ student skipped and no natural place on the page) appears on the cover page only
 label's top-right corner at that point when the automatic place (under the circle) covers writing;
 `label_at: [x, y, "left"]` puts its top-left corner there (for a free space to the right of the circle).
 `label_w: 16` limits the label to 16% of the page width so it wraps into a narrow margin.
+
+## messages.json (you write it, after the grades are final)
+
+```json
+{"s01": "99 – כמעט מושלם! עבודה מדויקת ומסודרת, אני גאה בך.", "s02": "..."}
+```
+
+One summary sentence per student id (references/grading.md section 5, "The summary sentence"). `messages.py`
+checks that every graded student has one, that it is at most 80 characters, and that the student's total appears
+in it, then writes `בדיקה/משפטי סיכום.csv` and `.txt`. It is not read by `annotate.py` or `report.py`.
+

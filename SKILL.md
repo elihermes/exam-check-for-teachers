@@ -154,6 +154,19 @@ python3 scripts/report.py "<exam folder>" followup [s03]   # בדיקה/המשך
 Render the marked pages (`references/marking.md`, "Check the result") and look at every page with marks for at
 least the first two students and a sample of the rest. Fix boxes and labels, rebuild.
 
+### A summary sentence for every student (always, a parallel track)
+
+For every graded student write one short sentence from the teacher (`references/grading.md` section 7): the score
+in words and a personal, encouraging message, at most 80 characters with spaces and punctuation. Write them into
+`נתונים/messages.json` (`{"s01": "...", ...}`) and run:
+
+```
+python3 scripts/messages.py "<exam folder>"                # בדיקה/משפטי סיכום.csv + .txt; fails if a sentence is too long
+```
+
+This track never changes a student's JSON, the marked PDFs or the class summary. Write the sentences only from
+the final grades, and when a grade changes later, update that student's sentence and rerun `messages.py`.
+
 ## 6. Report to the teacher (Hebrew, short)
 
 * A table: student, score, AI suspicion (score and level), one line on the main mistakes.
@@ -163,9 +176,11 @@ least the first two students and a sample of the rest. Fix boxes and labels, reb
 * Anything for the teacher to check (unreadable lines, missing pages, a key value they gave that looks wrong).
 * Links to `בדיקה/סיכום ציונים.pdf` (teacher only: the AI estimate and points to check for every student), the
   CSV, the key and the marked PDFs (ready to send to the students).
+* The summary sentences: a short table of student, score and sentence, and a link to `בדיקה/משפטי סיכום.csv`.
 
 If the teacher disagrees with a deduction, change that student's JSON (and `common_deductions` if it applies to
-everyone), rerun `annotate.py` for the affected students and `report.py summary`.
+everyone), rerun `annotate.py` for the affected students and `report.py summary`, and update that student's
+summary sentence (`messages.py`).
 
 When the teacher wants to sit with a student, add `exercises` to that student's `followup` (one short exercise per
 item of `to_improve`, with new numbers and a full solution) and run `report.py "<exam folder>" followup <id>`. The
@@ -181,6 +196,8 @@ exercises, what to find out, and the solutions on the last page.
   score and deductions, circled errors; no AI estimate, flags or talk questions).
 * `scripts/report.py`: the follow-up sheet per student (`followup`), the teacher's class summary PDF and CSV (with a card per student: AI estimate, evidence,
   talk questions, points to check), and the key as a PDF.
+* `scripts/messages.py`: the summary sentence per student (`נתונים/messages.json` → `משפטי סיכום.csv` and `.txt`),
+  checked for length (80) and that the score appears; touches nothing else.
 * `scripts/common.py`: folders, Chrome printing, poppler rendering, formulas kept left-to-right in Hebrew.
 * `assets/physics-formula-sheet-2027.pdf`: the Ministry of Education physics formula sheet, the default sheet.
 * `references/grading.md` (key, points, reasons, grader subagents), `references/marking.md` (boxes and checking),

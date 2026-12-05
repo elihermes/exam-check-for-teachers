@@ -162,6 +162,22 @@ every student who lost points, write `followup` (references/schemas.md), in Hebr
 
 A strong exam gets a short plan (one or two small items), not none: the teacher may still want a quiz for it.
 
+### The summary sentence (`messages.json`, a parallel track)
+
+One sentence per student, in the voice of a teacher who is always on the students' side: encouraging,
+supportive, motivating, and optimistic for a student who needs it. It is written after the grades are final and is
+kept apart from the grading (it is not printed in the marked PDF or the class summary).
+
+* At most 80 characters, counting Hebrew letters, digits, spaces and punctuation. `messages.py` rejects longer ones.
+* Start with the score and say it in words: "100 – מבחן מושלם!", "94 – הישג מצוין!", "73 – בסיס טוב!".
+* Then one personal message tied to this exam: name a real strength, and for a lower grade one concrete next step
+  said as an opportunity ("עוד חזרה קצרה על החוק השלישי וזה שם"). Never blame, compare students, or mention AI.
+* The lower the grade, the warmer and more hopeful: what was done well, that the gap is closable, that the teacher
+  believes in the student. For a top grade: pride and a nudge to keep going.
+* Gender-neutral Hebrew, as in section 5: past tense ("הראית", "עבדת"), impersonal forms ("ככה ממשיכים!"), or
+  first person from the teacher, in the teacher's own grammatical gender as the teacher writes in chat ("אני גאה", "אני בטוח שהבא יהיה עוד יותר טוב"). No imperatives, no names of
+  formulas or symbols that may flip direction in Hebrew text. One emoji at most, and only if the teacher wants it.
+
 ## 6. Many students: one grader subagent per student
 
 Up to 3 students: grade them yourself. More: run one subagent per student, about 5 at a time in the background,
