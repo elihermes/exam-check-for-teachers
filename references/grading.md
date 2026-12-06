@@ -88,6 +88,7 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
 
 * Error carried forward (טעות נגררת): unless the teacher chose otherwise, a wrong value from an earlier part used
   correctly later is penalized only once, where it was made. Check the later part with the student's own value.
+  Mark such a later part with a `carried` mark (orange check "נגררת"), not a green `ok`.
 * One misunderstanding, one deduction. The same mistake in one answer is deducted once, at the larger of the
   amounts, not once per graph, sub-part or rule it touches: straight lines instead of parabolas in two curves of one
   sketch, a wrong number that also has no stated source, a missing displacement in (1) and the path used in (2).

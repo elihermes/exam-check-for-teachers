@@ -159,6 +159,10 @@ td.red { color: #c62828; }
 .rp { position: absolute; direction: rtl; font: 700 12.5pt Heebo, Arial, sans-serif; color: #1b8a3a; line-height: 1.35;
       background: rgba(232, 248, 236, .93); border: 2px solid #34b45a; border-radius: 3mm; padding: 1.2mm 2.5mm; }
 .ok { position: absolute; color: #2e7d32; font: 800 20pt Heebo, Arial, sans-serif; line-height: 1; transform: translate(-50%, -50%); }
+.ok.cf { color: #e65100; white-space: nowrap; }      /* correct use of a wrong earlier value (טעות נגררת): full points */
+.ok.cf .sub { font: 700 7.5pt Heebo, Arial, sans-serif; vertical-align: sub; margin-right: .4mm; direction: rtl;
+              background: rgba(255, 255, 255, .93); border-radius: 1mm; padding: 0 .8mm; }
+.cfv { color: #e65100; font-weight: 700; }
 .stamp { position: absolute; left: 1.5%; top: 1%; width: 17mm; height: 17mm; border-radius: 50%; border: 2.6px solid #c62828;
          color: #c62828; background: rgba(255,255,255,.9); font: 800 15pt Heebo, Arial, sans-serif; display: flex;
          align-items: center; justify-content: center; line-height: 1; }
@@ -183,6 +187,10 @@ def _label_pos(box, label_at, below):
     return f"{horiz};bottom:{100 - y + 0.5:.2f}%"
 
 
+# Orange check with a small "נגררת": the part got full points, but it uses a wrong value from an earlier part.
+CARRIED = '<div class="ok cf" style="left:{x:.2f}%;top:{y:.2f}%">✓<span class="sub">נגררת</span></div>'
+
+
 def page_overlay(st, page_no):
     items = []
     for q in st["questions"]:
@@ -198,6 +206,8 @@ def page_overlay(st, page_no):
                                  f'<span class="p">{esc("−" + fmt(abs(float(m["points"]))))}</span>{bidi(m["reason"])}</div>')
                 elif kind == "ok":
                     items.append(f'<div class="ok" style="left:{x + w:.2f}%;top:{y + h / 2:.2f}%">✓</div>')
+                elif kind == "carried":
+                    items.append(CARRIED.format(x=x + w, y=y + h / 2))
                 elif kind == "note":
                     items.append(f'<div class="nt" style="left:{x}%;top:{y}%;width:{w}%;height:{h}%"></div>')
                     items.append(f'<div class="lb blue" style="{label_css(m["box"], m.get("label_at"))}">{bidi(m.get("text", ""))}</div>')
@@ -206,6 +216,8 @@ def page_overlay(st, page_no):
             x, y, w, h = n["box"]
             if n.get("kind") == "ok":
                 items.append(f'<div class="ok" style="left:{x + w:.2f}%;top:{y + h / 2:.2f}%">✓</div>')
+            elif n.get("kind") == "carried":
+                items.append(CARRIED.format(x=x + w, y=y + h / 2))
             elif n.get("kind") == "reply":       # the teacher's personal answer to a note the student wrote
                 items.append(f'<div class="rp" style="left:{x}%;top:{y}%;width:{w}%;min-height:{h}%">'
                              f'{bidi(n.get("text", ""))}</div>')
@@ -230,6 +242,9 @@ def cover(st, key):
             reasons = [f'<span class="num">{esc("−" + fmt(abs(float(m["points"]))))}</span> {bidi(m["reason"])}'
                        for m in p.get("marks", []) if m.get("kind", "deduct") == "deduct"]
             full = abs(float(p["score"]) - float(p["max"])) < TOL
+            carried = any(m.get("kind") == "carried" for m in p.get("marks", []))
+            if carried:     # not deducted again here (the error was counted where it was made)
+                reasons.append(f'<span class="cfv">✓ טעות נגררת{", ניקוד מלא" if full else ""}</span>')
             rows.append(f'<tr><td></td><td>סעיף {esc(p["part"])}</td>'
                         f'<td class="pts{"" if full else " red"}"><span class="num">{fmt(p["score"])} / {fmt(p["max"])}</span></td>'
                         f'<td class="red">{"<br>".join(reasons) if reasons else ("✓" if full else "")}</td></tr>')

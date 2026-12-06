@@ -18,7 +18,9 @@ For every deduction:
    grid space below the answer. A label is about 25-35% of the page wide.
 
 Several deductions on one page: give each its own box; keep labels from overlapping by moving one with
-`label_at`. A correct final answer may get an `ok` mark (green check), but do not clutter the page.
+`label_at`. Every part that got full points gets a check at its final answer: `ok` (green) when the answer is
+actually right, `carried` (orange check with "נגררת") when it is right only with the student's wrong value from an
+earlier part (error carried forward). Never put a green check on an answer whose value is wrong.
 
 ## Check the result
 

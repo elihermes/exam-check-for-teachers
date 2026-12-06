@@ -78,7 +78,8 @@ none and the skill's own Ministry of Education sheet is used), and `students`, e
        {"part": "א", "max": 8, "score": 7,
         "marks": [
           {"kind": "deduct", "points": -1, "reason": "חסר הסבר למקור 75", "page": 2, "box": [23, 16, 9, 6]},
-          {"kind": "ok", "page": 1, "box": [31, 72, 30, 5]}
+          {"kind": "ok", "page": 1, "box": [31, 72, 30, 5]},
+          {"kind": "carried", "page": 1, "box": [31, 80, 30, 5]}
         ]},
        {"part": "ו", "max": 3, "score": 0,
         "marks": [{"kind": "deduct", "points": -3, "reason": "הסעיף לא נענה כלל", "page": 6, "box": [70, 5, 25, 5]}]}
@@ -136,7 +137,9 @@ a note at the end of the exam): `text` in the teacher's own words, printed in gr
 student's note. Write it only when the teacher asks, with the teacher's exact wording.
 
 Mark kinds: `deduct` (red circle and label with the points and the reason), `ok` (green check at the right edge
-of the box, optional), `note` (blue dashed box with `text`, no points). A deduction without a box (for a part the
+of the box, optional), `note` (blue dashed box with `text`, no points). `carried` (orange check with a small "נגררת" at the right edge of the box, no points):
+the part is right with the student's own wrong value from an earlier part (טעות נגררת), so it gets the points
+and must not get the green `ok` check. The cover table shows "✓ טעות נגררת" for that part. A deduction without a box (for a part the
 student skipped and no natural place on the page) appears on the cover page only. `label_at: [x, y]` puts the
 label's top-right corner at that point when the automatic place (under the circle) covers writing;
 `label_at: [x, y, "left"]` puts its top-left corner there (for a free space to the right of the circle).
