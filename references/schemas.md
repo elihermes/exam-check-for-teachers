@@ -120,7 +120,9 @@ Rules `annotate.py` enforces:
 * a deduction has negative `points` and a `reason` (aim for 4-5 Hebrew words, 3-6 accepted);
 * `box` is `[x, y, w, h]` in percent of the page image (x from the left edge, y from the top), read from the
   locator grid; `page` is 1-based in the student's own page order;
-* `ai.score` is 0-100 (100 = solved with AI for sure), with evidence lists.
+* `ai.score` is 0-100 (100 = solved with AI for sure), with evidence lists. `ai.skipped: true` means the AI check
+  was not run for this student (an app may run it only for students the teacher suspects): the score is ignored,
+  and the summaries show "לא נבדק" instead.
 * `ai` and `flags` are printed only in the teacher's class summary (`report.py summary`), never in the student's
   marked PDF.
 * `strengths` and `to_improve` (2-4 Hebrew items each, written to the student, grading.md section 5) are printed

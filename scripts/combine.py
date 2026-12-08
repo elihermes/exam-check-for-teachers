@@ -28,7 +28,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from annotate import ai_level  # noqa: E402
+from annotate import ai_level, ai_score  # noqa: E402
 from common import (CREDIT_CSS, FONTS, OUT_DIR, bidi, credit_line, credit_stamp, esc, fmt, html_to_pdf,  # noqa: E402
                     load_json)
 from report import BUCKETS, CSS, students  # noqa: E402
@@ -76,7 +76,7 @@ def main():
             if st.get("missing"):
                 waiting.append(f"{c.name}: {name} עוד לא נבדק/ה")
                 continue
-            rows.append({"name": name, "col": c.name, "total": st["total"], "ai": st["ai"]["score"],
+            rows.append({"name": name, "col": c.name, "total": st["total"], "ai": ai_score(st),
                          "msg": msgs.get(st["id"], ""), "main": main_deductions(st), "st": st})
             by_col[c.name].append(st)
     if not rows:
@@ -96,7 +96,7 @@ def main():
         w = csv.writer(f)
         w.writerow(["שם", "טור", "ציון", "חשד AI (0-100)", "רמת חשד", "הורדות עיקריות", "משפט סיכום"])
         for r in rows:
-            w.writerow([r["name"], r["col"], r["total"], r["ai"], ai_level(r["ai"]), " | ".join(r["main"]), r["msg"]])
+            w.writerow([r["name"], r["col"], r["total"], "" if r["ai"] is None else r["ai"], ai_level(r["ai"]), " | ".join(r["main"]), r["msg"]])
 
     scores = [float(r["total"]) for r in rows]
     counts = [sum(1 for v in scores if lo <= v <= hi) for lo, hi, _ in BUCKETS]
@@ -106,8 +106,10 @@ def main():
     per_col = "".join(stats_html([float(s["total"]) for s in by_col[c.name]], c.name) for c in cols)
     table = "".join(
         f"<tr><td>{bidi(r['name'])}</td><td class='c'>{bidi(r['col'])}</td><td class='c'><b>{r['total']}</b></td>"
-        f"<td class='c'><span class='{'hi' if r['ai'] > 60 else 'mid' if r['ai'] > 40 else ''}'>{r['ai']}</span> "
-        f"{bidi(ai_level(r['ai']))}</td><td>{'<br>'.join(bidi(x) for x in r['main']) or '-'}</td>"
+        + ("<td class='c'>לא נבדק</td>" if r["ai"] is None else
+           f"<td class='c'><span class='{'hi' if r['ai'] > 60 else 'mid' if r['ai'] > 40 else ''}'>{r['ai']}</span> "
+           f"{bidi(ai_level(r['ai']))}</td>")
+        + f"<td>{'<br>'.join(bidi(x) for x in r['main']) or '-'}</td>"
         f"<td>{bidi(r['msg']) or '-'}</td></tr>" for r in rows)
     mistakes = ""
     for c in cols:
@@ -116,7 +118,7 @@ def main():
         if reasons:
             items = "".join(f"<tr><td>{bidi(k)}</td><td class='c'>{n}</td></tr>" for k, n in reasons.most_common(8))
             mistakes += f"<h3>{bidi(c.name)}</h3><table><tr><th>סעיף והסיבה</th><th>תלמידים</th></tr>{items}</table>"
-    flagged = [r for r in rows if r["ai"] > 40]
+    flagged = [r for r in rows if (r["ai"] or 0) > 40]
     flagged_html = ("".join(f"<li>{bidi(r['name'])} ({bidi(r['col'])}): {r['ai']} - {bidi(r['st']['ai'].get('summary', ''))}</li>"
                             for r in flagged) or "<li>אין תלמידים עם חשד מעל 40.</li>")
     wait_html = (f"<div class='flags'><b>עוד לא בסיכום:</b><ul>{''.join(f'<li>{bidi(x)}</li>' for x in waiting)}</ul></div>"

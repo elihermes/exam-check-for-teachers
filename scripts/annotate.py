@@ -24,7 +24,20 @@ TOL = 0.011
 
 
 def ai_level(score):
+    if score is None:
+        return "לא נבדק"
     return next(name for top, name in AI_LEVELS if score <= top)
+
+
+def ai_score(st):
+    """The student's AI estimate, or None when the check was not run for this student (`ai.skipped`)."""
+    ai = st.get("ai") or {}
+    return None if ai.get("skipped") else ai.get("score")
+
+
+def ai_text(st):
+    s = ai_score(st)
+    return "לא נבדק" if s is None else s
 
 
 def words(s):
@@ -112,7 +125,9 @@ def validate(st, n_pages, exercises_below=60):
                 warn.append(f"followup.retry: part {tag} returns {fmt(it.get('points'))}, more than a third of the "
                             f"{fmt(lost[tag])} lost (fine only if the teacher chose so)")
     ai = st.get("ai") or {}
-    if not isinstance(ai.get("score"), (int, float)) or not 0 <= ai["score"] <= 100:
+    if ai.get("skipped"):
+        pass                                    # the teacher did not ask for the AI check for this student
+    elif not isinstance(ai.get("score"), (int, float)) or not 0 <= ai["score"] <= 100:
         err.append("ai.score must be a number 0..100")
     elif not (ai.get("human_signs") or ai.get("ai_signs")):
         warn.append("ai: give the evidence (human_signs / ai_signs), not only a number")
@@ -283,7 +298,7 @@ def build(folder, sid, check_only):
             print(f"  {sid} ERROR: {e}")
         return False
     if check_only:
-        print(f"  {sid} ok: total {st['total']}, ai {st['ai']['score']}")
+        print(f"  {sid} ok: total {st['total']}, ai {ai_text(st)}")
         return True
     body = credit_mark() + cover(st, key)       # invisible credit; the student sees no stamp
     for i, img in enumerate(pages, 1):
@@ -294,7 +309,7 @@ def build(folder, sid, check_only):
     name = safe_name(st.get("student") or st.get("label") or sid)
     pdf = out_dir(folder) / f"{name} - בדוק.pdf"
     html_to_pdf(html_text, pages_dir(folder, sid) / "marked.html", pdf)
-    print(f"  {sid} -> {pdf.relative_to(folder)}  (score {st['total']}, ai {st['ai']['score']})")
+    print(f"  {sid} -> {pdf.relative_to(folder)}  (score {st['total']}, ai {ai_text(st)})")
     return True
 
 

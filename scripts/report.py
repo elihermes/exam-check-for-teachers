@@ -16,7 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from annotate import ai_level  # noqa: E402
+from annotate import ai_level, ai_score  # noqa: E402
 from common import (CREDIT_CSS, FONTS, bidi, credit_line, credit_mark, credit_stamp, data_dir, esc, fmt,  # noqa: E402
                     html_to_pdf, load_json, out_dir)
 
@@ -151,7 +151,7 @@ def summary(folder):
                           for m in p.get("marks", []) if m.get("kind", "deduct") == "deduct"))[:3]
             w.writerow([i, s.get("student") or s.get("label") or s["id"], s["total"]]
                        + [fmt(byq[q]["score"]) if q in byq else "" for q in qnums]
-                       + [" ".join(str(c) for c in (s.get("counted") or [])), s["ai"]["score"], ai_level(s["ai"]["score"]),
+                       + [" ".join(str(c) for c in (s.get("counted") or [])), ("" if ai_score(s) is None else ai_score(s)), ai_level(ai_score(s)),
                           "; ".join(f"{fmt(p)} {r}" for p, r in top)])
 
     # common deductions across the class
@@ -182,13 +182,14 @@ def summary(folder):
             continue
         byq = {q["q"]: q for q in s["questions"]}
         counted = s.get("counted") or list(byq)
-        ai = int(round(s["ai"]["score"]))
-        cls = "hi" if ai > 60 else ("mid" if ai > 40 else "")
+        ai = None if ai_score(s) is None else int(round(ai_score(s)))
+        cls = "" if ai is None else "hi" if ai > 60 else ("mid" if ai > 40 else "")
+        ai_cell = "לא נבדק" if ai is None else f"<span class='num'>{ai}</span> ({ai_level(ai)})"
         cells = "".join(f"<td class='c'>{fmt(byq[q]['score']) if q in byq else ''}{'' if q not in byq or q in counted else '*'}</td>"
                         for q in qnums)
         rows.append(f"<tr><td class='c'>{i}</td><td>{esc(s.get('student') or s.get('label') or s['id'])}</td>"
-                    f"<td class='c'><b>{esc(s['total'])}</b></td>{cells}<td class='c {cls}'><span class='num'>{ai}</span> ({ai_level(ai)})</td></tr>")
-    flagged = [s for s in graded if s["ai"]["score"] > 40]
+                    f"<td class='c'><b>{esc(s['total'])}</b></td>{cells}<td class='c {cls}'>{ai_cell}</td></tr>")
+    flagged = [s for s in graded if (ai_score(s) or 0) > 40]
     flagged_html = "".join(f"<li><b>{esc(s.get('student') or s['id'])}</b>: <span class='num'>{int(round(s['ai']['score']))} / 100</span>. "
                            f"{bidi(s['ai'].get('summary', ''))}</li>" for s in flagged) or "<li>אין תלמידים עם חשד מעל 40.</li>"
     similar = [s for s in graded if s.get("similar_to")]
@@ -202,16 +203,20 @@ def summary(folder):
     cards = []
     for s in graded:
         ai = s.get("ai") or {}
-        sc = int(round(ai.get("score", 0)))
+        sc = None if ai_score(s) is None else int(round(ai_score(s)))
         talk = (f"<h4>שאלות לשיחה קצרה עם התלמיד/ה</h4><ol>{lst(ai['questions'])}</ol>") if ai.get("questions") else ""
         flags = (f"<div class='flags'><h4>לבדיקת המורה</h4><ul>{lst(s['flags'])}</ul></div>") if s.get("flags") else ""
         flags += followup_html(s, lst)
-        cards.append(f"""<div class="card"><h3>{esc(s.get('student') or s.get('label') or s['id'])} · ציון {esc(s['total'])}</h3>
-  <div><b>חשד לשימוש בבינה מלאכותית: <span class="num">{sc} / 100</span> ({ai_level(sc)})</b></div>
+        if sc is None:      # the teacher did not ask for the AI check for this student
+            ai_html = "<div><b>חשד לשימוש בבינה מלאכותית: לא נבדק</b></div>"
+        else:
+            ai_html = f"""<div><b>חשד לשימוש בבינה מלאכותית: <span class="num">{sc} / 100</span> ({ai_level(sc)})</b></div>
   <div class="bar"><i style="left:calc({sc}% - .6mm)"></i></div>
   <div>{bidi(ai.get('summary', ''))}</div>
   <div class="cols"><div><h4>סימנים לעבודה עצמית</h4><ul>{lst(ai.get('human_signs', []))}</ul></div>
-    <div><h4>סימנים לשימוש ב-AI</h4><ul>{lst(ai.get('ai_signs', []))}</ul></div></div>{talk}{flags}</div>""")
+    <div><h4>סימנים לשימוש ב-AI</h4><ul>{lst(ai.get('ai_signs', []))}</ul></div></div>"""
+        cards.append(f"""<div class="card"><h3>{esc(s.get('student') or s.get('label') or s['id'])} · ציון {esc(s['total'])}</h3>
+  {ai_html}{talk}{flags}</div>""")
     teacher_html = (f'<div class="teacher"><h2>פירוט לכל תלמיד (למורה בלבד)</h2>'
                     f'<div class="small">הערכת החשד לשימוש ב-AI והנקודות לבדיקה לא מופיעות בקובצי הבדיקה של התלמידים, '
                     f'כדי שאפשר יהיה לשלוח אותם לתלמידים.</div>{"".join(cards)}</div>')
